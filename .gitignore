@@ -1,0 +1,52 @@
+# Real data must never reach this public repo
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.bak
+*.dump
+/data/
+/backups/
+/exports/
+/server/data/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# Node
+node_modules/
+npm-debug.log*
+*.log
+coverage/
+
+# Local Docker settings
+docker-compose.override.yml
+compose.override.yaml
+compose.override.yml
+
+# Windows, macOS and Synology
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+@eaDir/
+
+# Editors
+.vs/
+.vscode/
+.idea/
+*.swp
+*~
+
+# Temporary files
+tmp/
+*.tmp

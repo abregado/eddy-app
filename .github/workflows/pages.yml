@@ -1,0 +1,48 @@
+# Publishes the web/ folder to GitHub Pages.
+# One-time setup: repo Settings > Pages > Build and deployment > Source: "GitHub Actions".
+name: Publish to GitHub Pages
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that every file is available offline
+        working-directory: web
+        run: |
+          missing=0
+          for f in $(find . -type f ! -name sw.js); do
+            grep -qF "'$f'" sw.js || { echo "::error::$f is not listed in FILES in web/sw.js"; missing=1; }
+          done
+          exit $missing
+
+      - name: Stamp the version, so installed apps notice the update
+        working-directory: web
+        run: |
+          sed -i "s/^const VERSION = 'dev';/const VERSION = '${GITHUB_SHA::7}';/" sw.js
+          grep -q "^const VERSION = '${GITHUB_SHA::7}';" sw.js
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v5
