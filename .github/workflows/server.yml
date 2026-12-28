@@ -1,0 +1,105 @@
+# Tests the server on every push. A tag such as v0.1.0 also publishes the container.
+# Nothing is published unless data from every earlier release survives the update.
+name: Server
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Test updates, sync and access
+        working-directory: server
+        run: npm test
+
+      - name: Check that samples of released versions were not changed
+        run: |
+          for tag in $(git tag --list 'v*'); do
+            version=${tag#v}
+            [ "$tag" = "$GITHUB_REF_NAME" ] && continue
+            git diff --exit-code "$tag" -- "server/test/releases/$version.sql" "server/test/releases/$version.json" \
+              || { echo "::error::The sample of $version was changed after its release"; exit 1; }
+          done
+
+      - name: Build the container
+        run: docker build -t eddy:new .
+
+      - name: Update from the container of the last release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo=${GITHUB_REPOSITORY,,}
+          last=$(git tag --list 'v*' --sort=-v:refname | grep -vx "$GITHUB_REF_NAME" | head -n 1 || true)
+          if [ -n "$last" ]; then
+            echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+            docker pull "ghcr.io/$repo:${last#v}"
+            sh server/test/container.sh eddy:new "ghcr.io/$repo:${last#v}"
+          else
+            sh server/test/container.sh eddy:new
+          fi
+
+  publish:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the tag is the version in server/package.json
+        run: |
+          version=$(node -p "require('./server/package.json').version")
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::The tag is $GITHUB_REF_NAME, but server/package.json says $version"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Check that this version was not published before
+        run: |
+          if docker buildx imagetools inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
+            echo "::error::$IMAGE:$VERSION exists already. Raise the version instead."; exit 1
+          fi
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.IMAGE }}:${{ env.VERSION }}
+          build-args: REPOSITORY=${{ github.repository }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sed "s#ghcr.io/[^/]*/eddy-app:[0-9.]*#$IMAGE:$VERSION#" server/compose.yaml > compose.yaml
+          grep -q "$IMAGE:$VERSION" compose.yaml
+          gh release create "$GITHUB_REF_NAME" compose.yaml --title "Eddy $VERSION" --generate-notes
