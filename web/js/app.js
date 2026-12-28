@@ -19,7 +19,7 @@ const installed = matchMedia('(display-mode: standalone)').matches || navigator.
 
 let entries = [];
 let deleted = []; // everything that was deleted, the latest first
-let view = 'home'; // 'home', 'deleted', 'stats', 'about', 'sheet', 'report', 'server' or 'form'
+let view = 'home'; // 'home', 'deleted', 'config', 'stats', 'sheet', 'report' or 'form'
 let form = null; // { type, step, at, values, original, durationTouched }
 let waitingWorker = null;
 let registration = null; // of the service worker
@@ -90,14 +90,14 @@ for (const name of ['pointerup', 'pointercancel']) document.addEventListener(nam
 addEventListener('blur', letGo);
 
 const pull = startPull(app, {
-  allowed: () => view === 'home' || view === 'server',
+  allowed: () => view === 'home' || view === 'config',
   // Without a server there is still a newer version of the app to look for, and entries from another tab.
   async refresh() {
     letGo(); // the finger may still be holding, and new entries should show now
     const looking = Promise.race([registration?.update().catch(() => {}), pause(4000)]);
     if (SERVER) await sync.sync();
     else await looking;
-    if (view === 'server') await devices.load();
+    if (SERVER && view === 'config') await devices.load();
     await showFresh();
     if (!SERVER) return text('refreshed');
     const { status, online, unsent } = sync.state;
@@ -190,14 +190,13 @@ function homeHtml() {
   const gone = recentlyDeleted().length;
   return `
   <div class="top">
-    <div class="row"><h1>Eddy</h1><div class="row">${languageSwitch()}<button class="round" data-action="about" aria-label="${text('about')}">${icon('menu')}</button></div></div>
-    ${unconnected ? '' : SERVER ? devices.homeButton() : `<p class="small">${text('local')}</p>`}
+    <div class="bar"><h1>Eddy</h1>${unconnected ? '<i></i>' : SERVER ? devices.homeStatus() : `<p class="state">${text('local')}</p>`}
+      <button class="plain withicon" data-action="config" aria-label="${text('config')}" title="${text('config')}">${icon('config')}<span>${text('config')}</span></button></div>
   </div>
   <main>
     ${waitingWorker ? `<div class="notice"><span>${text('update')}</span><button data-action="update">${text('load')}</button></div>` : ''}
     ${SERVER ? devices.banner() : ''}
     ${installFirst ? install : ''}${unconnected ? devices.connectCard() : ''}
-    <div class="tools"><button class="plain withicon" data-action="stats">${icon('chart')}${text('statisticsShort')}</button><button class="plain withicon" data-action="report">${icon('report')}${text('report')}</button></div>
     ${gone ? `<button class="plain withicon" data-action="deleted">${icon('bin')}${text('recentlyDeleted')} (${gone})</button>` : ''}
     <div class="row"><h2>${text('recent')}</h2>${entries.length ? `<button class="round" data-action="filter" aria-pressed="${filter.open}" aria-label="${text('filter')}" title="${text('filter')}">${icon('search')}</button>` : ''}</div>
     ${entries.length ? `${filter.open ? filterHtml() : ''}<div id="list">${listHtml()}</div>` : `<p>${text('empty')}</p>${examplesButton()}${installFirst ? '' : install}`}
@@ -228,18 +227,22 @@ function statsHtml() {
     <div class="seg" role="group" aria-label="${text('period')}">${[3, 6, 12].map((n) => `<button data-months="${n}" aria-pressed="${statsMonths === n}">${fill('monthsBack', n)}</button>`).join('')}</div>
     ${!SERVER && !entries.length ? `<p class="small">${text('sourceDemo')}: ${text('sourceNone')}</p>${statisticsHtml(demoEntries(now), statsMonths, now)}` : statisticsHtml(entries, statsMonths, now)}
   </main>
-  <div class="foot"><button class="back" data-action="home">${text('back')}</button></div>`;
+  <div class="foot"><button class="back" data-action="config">${text('back')}</button></div>`;
 }
 
-const aboutHtml = () => `
-  <div class="top"><div class="row"><h1>${text('about')}</h1>${languageSwitch()}</div></div>
+// Everything that is not logging: evaluating, the language, the data, the devices and the server.
+const configHtml = () => `
+  <div class="top"><h1>${text('config')}</h1>${SERVER ? `<p class="small" id="sync">${devices.statusLine()}</p>` : ''}</div>
   <main>
-    ${installed ? '' : installCard()}
-    <section class="card"><h2>${text('dataTitle')}</h2><p>${text(shared() ? 'sharedData' : 'dataText')}</p>
+    <div class="tools"><button class="plain withicon" data-action="stats">${icon('chart')}${text('statisticsShort')}</button><button class="plain withicon" data-action="report">${icon('report')}${text('report')}</button></div>
+    <section class="card row"><h2>${text('language')}</h2>${languageSwitch()}</section>
+    ${SERVER ? devices.html() : ''}
+    <section class="card"><h2>${text('dataTitle')}</h2><p>${text(shared() ? 'sharedData' : 'dataText')}</p><p>${text('sheetText')}</p>
+      <button class="plain" data-action="sheet">${text('sheetOpen')}</button>
       ${examplesButton()}
       ${entries.length && !shared() ? `<button class="plain" data-action="clearAll">${text('clearAll')}</button>` : ''}
     </section>
-    <section class="card"><h2>${text('sheet')}</h2><p>${text('sheetText')}</p><button class="plain" data-action="sheet">${text('sheetOpen')}</button></section>
+    ${installed ? '' : installCard()}
   </main>
   <div class="foot"><button class="back" data-action="home">${text('back')}</button></div>`;
 
@@ -292,7 +295,7 @@ function reportHtml() {
     ${noOwn ? `<p class="small">${text('sourceNone')}</p>` : ''}
     ${saveOpensShare && canShare() ? `<p class="small">${text('shareOnly')}</p>` : ''}
   </main>
-  <div class="foot"><button class="back" data-action="home">${text('back')}</button>${fileButtons('createReport', 'next', !reportHasContent())}</div>`;
+  <div class="foot"><button class="back" data-action="config">${text('back')}</button>${fileButtons('createReport', 'next', !reportHasContent())}</div>`;
 }
 
 // Draws the report screen again without losing the place.
@@ -414,7 +417,7 @@ function formHtml() {
   <div class="foot"><button class="back" data-action="back">${text(form.step ? 'back' : 'cancel')}</button><button class="next" data-action="next"></button></div>`;
 }
 
-const SCREENS = { home: homeHtml, deleted: deletedHtml, stats: statsHtml, about: aboutHtml, sheet: sheetHtml, report: reportHtml, server: devices.html };
+const SCREENS = { home: homeHtml, deleted: deletedHtml, config: configHtml, stats: statsHtml, sheet: sheetHtml, report: reportHtml };
 let drawn = {}; // the screen that is showing, and its HTML
 
 function render() {
@@ -525,8 +528,21 @@ async function remove(list, message) {
   toast(message, undoWith(() => store.putEntries(list)));
 }
 
+// toDevices: scrolls to the part about the devices and the server, also once the server has filled it.
+function openConfig(toDevices = false) {
+  view = 'config';
+  let scroll = toDevices;
+  const reach = () => { if (scroll) app.querySelector('#devices').scrollIntoView(); };
+  if (SERVER) {
+    devices.open({ redraw: () => { if (view === 'config') { redraw(); reach(); scroll = false; } }, toast });
+  }
+  render();
+  reach();
+}
+
 const actions = {
-  about() { view = 'about'; render(); },
+  config: () => openConfig(),
+  devices: () => openConfig(true), // from the notices on the home screen
   report() { view = 'report'; reportSource = SERVER || ownEntries().length ? 'own' : 'demo'; render(); },
   stats() { view = 'stats'; render(); },
   deleted() { view = 'deleted'; render(); },
@@ -537,11 +553,6 @@ const actions = {
   chooseSheet,
   importSheet,
   exportSheet,
-  server() {
-    view = 'server';
-    devices.open({ redraw: () => { if (view === 'server') redraw(); }, toast });
-    render();
-  },
   createReport,
   home: goHome,
   save,
@@ -582,7 +593,7 @@ app.addEventListener('click', (event) => {
   const data = button.dataset;
   if (data.server) return wait(button, () => devices.act(data.server, data.id));
   if (data.action) actions[data.action](button);
-  else if (data.language) { setLanguage(+data.language); render(); }
+  else if (data.language) { setLanguage(+data.language); redraw(); }
   else if (data.layout) { report.layout = data.layout; reportChanged(); }
   else if (data.toggle) { report[data.toggle] = !report[data.toggle]; reportChanged(); }
   else if (data.filter) {
@@ -625,7 +636,7 @@ app.addEventListener('submit', (event) => {
 });
 
 app.addEventListener('input', (event) => {
-  if (view === 'server') return devices.typed(event.target);
+  if (view === 'config') return devices.typed(event.target);
   if (event.target.id === 'search') {
     filter.words = event.target.value;
     most = PAGE;
@@ -684,7 +695,7 @@ startCharts(app);
 function serverChanged(newEntries) {
   if (newEntries) return showFresh();
   if (view === 'home') redraw();
-  if (view === 'server') {
+  if (view === 'config') {
     app.querySelector('#sync').textContent = devices.statusLine();
     devices.stateChanged();
   }

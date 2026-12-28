@@ -107,7 +107,6 @@ textarea:focus{outline:0;border-color:var(--act)}
 .tag{font-style:normal;font-weight:600;font-size:12px;padding:2px 8px;border-radius:9px;background:var(--soft);color:var(--dim);vertical-align:2px}
 .notice{display:flex;align-items:center;justify-content:space-between;background:var(--soft);border-radius:16px;padding:4px 8px 4px 18px;font-weight:600}
 .notice button{min-height:44px;padding:0 12px;text-decoration:underline;text-underline-offset:3px}
-.state{border-radius:22px}
 .notice button,.round,.delete,.link,#toast button{border-radius:12px}
 #pull{position:fixed;left:0;right:0;height:0;opacity:0;overflow:hidden;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;font-weight:600;color:var(--dim);transition:height var(--pull-time,0s),opacity var(--pull-time,0s)}
 /* Report screen */
@@ -138,8 +137,9 @@ button:disabled{opacity:.4;cursor:default}
 }
 
 /* Server screen */
-.state{display:flex;align-items:center;gap:8px;min-height:44px;margin:6px 0 2px;padding:0 16px 0 12px;background:var(--soft);font-size:14px;color:var(--dim);text-align:left}
-.state svg,.state .spin{font-size:22px;flex:none}
+.state{display:flex;align-items:center;gap:6px;margin:0;font-size:14px;line-height:1.25;color:var(--dim)}
+.state.pressing{color:var(--ink);font-weight:600}
+.state svg,.state .spin{font-size:20px;flex:none}
 .card form{margin:0}
 .card input{width:100%;min-height:52px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;padding:0 14px}
 .card input:focus{outline:0;border-color:var(--ink)}
@@ -165,7 +165,21 @@ button:disabled{opacity:.4;cursor:default}
 .from-picture{position:absolute;right:0;top:50%;translate:0 -50%;width:56px;height:56px;border-radius:16px;background:var(--soft);display:grid;place-items:center;font-size:32px;color:var(--act)}
 #clock-hint{text-align:center;min-height:2.8em}
 
-/* Filter, statistics and report buttons above the list */
+/* The bar of the home screen: name, status, Config. On a phone, the status needs the room more than the word on the button. */
+.bar{display:flex;align-items:center;gap:12px;min-height:48px}
+.bar>:nth-child(2){flex:1}
+.bar h1,.bar button{flex:none}
+.bar button{margin:0;padding:0;width:48px;justify-content:center}
+.bar button svg{font-size:26px}
+.bar button span{display:none}
+@container(min-width:440px){.bar button{width:auto;padding:0 18px 0 14px}.bar button span{display:inline}}
+
+/* The Config screen */
+.card.row{padding-top:10px;padding-bottom:10px}
+.card.row h2{margin:0}
+.card .seg{background:var(--bg)}
+
+/* Buttons side by side, and the filter above the list */
 .tools{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px}
 .tools .plain{flex:1;justify-content:center;white-space:nowrap}
 main>.withicon{align-self:flex-start}

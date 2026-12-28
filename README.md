@@ -60,7 +60,7 @@ The manual is written in `manual/anleitung.md` and `manual/manual.md`. Both have
 | `web/js/config.js` | Says whether there is a server. Off here, and turned on by the server when it hands out the app. |
 | `web/js/sync.js` | Talks to the server |
 | `web/js/pull.js` | Pull down and hold to refresh |
-| `web/js/devices.js` | The screen for devices, backup and version |
+| `web/js/devices.js` | The part of the Config screen for devices, backup and version |
 | `web/js/app.js` | The screens and the step-by-step flow |
 | `web/sw.js` | Offline copy. A new file in `web/` must be added to its `FILES` list. |
 | `web/manual/` | The published manual, made by `manual/build.js`. It is not part of the container. |
@@ -127,7 +127,7 @@ This publishes the container, the demo and the web manual. For a release, the te
 
 Restoring brings back the server's data and takes access away from every device, because the list in a backup may be older than a lock. To connect again:
 
-1. Open `setup-code.txt` and enter the code on the first device, under **Devices and server**.
+1. Open `setup-code.txt` and enter the code on the first device, in **Config** (**Einstellungen** in German).
 2. On every other device, tap **Connect** without a code, and allow it on the first one if the numbers match.
 
 Entries on the phones are kept the whole time, including ones that were not sent yet. Once a phone is allowed it sends everything it has, so newer entries and newer deletions come back too.

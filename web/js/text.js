@@ -1,7 +1,7 @@
 // All wording outside the event types. [German, English]
 const TEXT = {
   recent: ['Letzte Einträge', 'Recent entries'],
-  local: ['Testversion. Einträge bleiben nur auf diesem Gerät.', 'Test version. Entries stay on this device only.'],
+  local: ['Testversion, nur auf diesem Gerät', 'Test version, on this device only'],
   empty: ['Noch keine Einträge. Unten tippen, um den ersten zu machen.', 'No entries yet. Tap below to make the first one.'],
   addExamples: ['Beispiele laden', 'Load examples'],
   removeExamples: ['Beispiele entfernen', 'Remove examples'],
@@ -37,7 +37,8 @@ const TEXT = {
   failed: ['Speichern hat nicht geklappt. Bitte nochmal versuchen.', 'Saving did not work. Please try again.'],
   update: ['Neue Version verfügbar', 'New version available'],
   load: ['Laden', 'Load'],
-  about: ['Info', 'About'],
+  config: ['Einstellungen', 'Config'],
+  language: ['Sprache', 'Language'],
   installTitle: ['Auf dem iPhone installieren', 'Install on the iPhone'],
   installWhy: ['Bitte zuerst installieren und dann eintragen. Einträge aus Safari erscheinen nicht in der installierten App.', 'Please install first, then log. Entries made in Safari do not appear in the installed app.'],
   installSteps: [
@@ -46,13 +47,13 @@ const TEXT = {
   ],
   dataTitle: ['Daten', 'Data'],
   dataText: ['Es gibt noch keine Übertragung zwischen Geräten und keine Sicherung. Bitte die Logbücher weiterführen.', 'There is no sync between devices and no backup yet. Please keep using the paper logs.'],
-  serverTitle: ['Geräte und Server', 'Devices and server'],
   connectWhy: ['Bis dahin bleiben die Einträge nur auf diesem Gerät. Eintragen geht trotzdem schon.', 'Until then, entries stay on this device only. You can already log.'],
   notConnected: ['Noch nicht verbunden. Einträge bleiben auf diesem Gerät.', 'Not connected yet. Entries stay on this device.'],
   waitingShort: ['Wartet auf Freigabe', 'Waiting to be allowed'],
   lockedShort: ['Dieses Gerät hat keinen Zugriff mehr', 'This device no longer has access'],
   unsent: ['Noch nicht übertragen: {0}', 'Not sent yet: {0}'],
   offline: ['Server nicht erreichbar, alles gespeichert', 'Server out of reach, everything is saved'],
+  offlineShort: ['Server nicht erreichbar', 'Server out of reach'],
   sending: ['Wird übertragen …', 'Sending …'],
   refresh: ['Aktualisieren', 'Refresh'],
   refreshing: ['Wird aktualisiert …', 'Refreshing …'],
@@ -180,7 +181,7 @@ const TEXT = {
 
   // ---- Spreadsheet ----
   sheet: ['Tabelle (Numbers)', 'Spreadsheet (Numbers)'],
-  sheetText: ['Anfälle und Notizen aus einer Tabelle übernehmen oder als Tabelle speichern.', 'Take seizures and notes from a spreadsheet, or save them as one.'],
+  sheetText: ['Anfälle und Notizen lassen sich aus einer Tabelle übernehmen oder als Tabelle speichern, zum Beispiel für Numbers.', 'Seizures and notes can be taken from a spreadsheet or saved as one, for example for Numbers.'],
   sheetOpen: ['Import und Export', 'Import and export'],
   importTitle: ['Aus einer Tabelle übernehmen', 'Import from a spreadsheet'],
   importText: ['Eddy zeigt zuerst eine Vorschau. Es wird nichts überschrieben, und dieselbe Datei kann mehrmals übernommen werden.', 'Eddy shows a preview first. Nothing is overwritten, and the same file can be imported again.'],

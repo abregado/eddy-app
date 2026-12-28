@@ -1,4 +1,4 @@
-// The screen for the server connection: joining, allowing and locking out devices, backups and the version.
+// The part of the Config screen for the server connection: joining, allowing and locking out devices, backups and the version.
 import { icon } from './icons.js';
 import { text, fill, escape, formatDate, formatTime } from './text.js';
 import * as sync from './sync.js';
@@ -11,7 +11,7 @@ let toast = () => {};
 
 const when = (time) => `${formatDate(time, { day: 'numeric', month: 'short' })}, ${formatTime(time)}`;
 
-// One line for the home screen.
+// One line about the connection. It says first whether entries are still only on this device.
 export function statusLine() {
   if (state.status === 'none') return text('notConnected');
   if (state.status === 'pending') return text('waitingShort');
@@ -102,10 +102,8 @@ function connectedHtml() {
 }
 
 export const html = () => `
-  <div class="top"><h1>${text('serverTitle')}</h1><p class="small" id="sync">${statusLine()}</p></div>
-  <main>${state.status === 'locked' && !screen.wantsCode ? lockedHtml()
-    : state.status === 'pending' ? pendingHtml() : state.status === 'approved' ? connectedHtml() : joinHtml()}</main>
-  <div class="foot"><button class="back" data-action="home">${text('back')}</button></div>`;
+  <div id="devices">${state.status === 'locked' && !screen.wantsCode ? lockedHtml()
+    : state.status === 'pending' ? pendingHtml() : state.status === 'approved' ? connectedHtml() : joinHtml()}</div>`;
 
 export async function load() {
   if (state.status === 'approved') screen.info = await sync.call('devices').catch(() => screen.info);
@@ -177,7 +175,7 @@ export const act = (action, id) => attempt(() => actions[action](id));
 export const banner = () => {
   if (!needsAttention()) return '';
   const words = state.waiting ? text('wantsAccess') : state.backupFailed ? text('backupFailed') : state.refused ? text('refusedTitle') : text('lockedShort');
-  return `<div class="notice"><span>${words}</span><button data-action="server">${text('show')}</button></div>`;
+  return `<div class="notice"><span>${words}</span><button data-action="devices">${text('show')}</button></div>`;
 };
 const stateIcon = () => {
   if (state.status !== 'approved') return icon('cloudOff');
@@ -185,5 +183,10 @@ const stateIcon = () => {
   return icon(state.online !== false && !state.unsent ? 'cloud' : 'cloudOff');
 };
 // The first start: a clear way to the screen for connecting.
-export const connectCard = () => card(text('connectTitle'), `<p>${text('connectWhy')}</p><button class="main" data-action="server">${text('connect')}</button>`);
-export const homeButton = () => `<button class="state" data-action="server">${stateIcon()}<span id="sync">${statusLine()}</span></button>`;
+export const connectCard = () => card(text('connectTitle'), `<p>${text('connectWhy')}</p><button class="main" data-action="devices">${text('connect')}</button>`);
+// Beside the name of the app, on the home screen. Entries that have not reached the server stand out.
+export const homeStatus = () => {
+  const pressing = state.unsent > 0 || state.status !== 'approved';
+  const words = state.status === 'approved' && !state.unsent && state.online === false ? text('offlineShort') : statusLine();
+  return `<p class="state${pressing ? ' pressing' : ''}">${stateIcon()}<span>${words}</span></p>`;
+};

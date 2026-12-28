@@ -32,7 +32,7 @@ const ICONS = {
   report: '<path d="M11 4h18l9 9v31H11zM28 5v10h10M18 24h13M18 32h13"/>',
   list: '<path d="M17 12h25M17 24h25M17 36h25M6 12h3M6 24h3M6 36h3"/>',
   calendar: '<path d="M6 10h36v32H6zM6 19h36M15 5v9M33 5v9M18 19v23M30 19v23M6 30h36"/>',
-  menu: '<circle cx="24" cy="24" r="19"/><path d="M24 22v12"/><circle cx="24" cy="14.5" r="1" fill="currentColor"/>',
+  config: '<circle cx="24" cy="24" r="12.5"/><circle cx="24" cy="24" r="4.5"/><path stroke-width="6" stroke-linecap="butt" d="M36.0 24.0L43.0 24.0M32.5 32.5L37.4 37.4M24.0 36.0L24.0 43.0M15.5 32.5L10.6 37.4M12.0 24.0L5.0 24.0M15.5 15.5L10.6 10.6M24.0 12.0L24.0 5.0M32.5 15.5L37.4 10.6"/>',
   cloud: '<path d="M14 38a10 10 0 0 1-1-20 13 13 0 0 1 25 3 8.5 8.5 0 0 1-1 17zM18 28l5 5 9-10"/>',
   cloudOff: '<path d="M14 38a10 10 0 0 1-1-20 13 13 0 0 1 25 3 8.5 8.5 0 0 1-1 17zM24 22v7"/><circle cx="24" cy="33.5" r="1" fill="currentColor"/>',
   bin: '<path d="M8 13h32M19 13V7h10v6M12 13l2 29h20l2-29M20 21v13M28 21v13"/>',

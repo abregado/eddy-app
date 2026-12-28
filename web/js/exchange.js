@@ -44,7 +44,7 @@ export function startHtml(entries, error, buttons) {
       <p>${count ? text('exportText') : text('exportNone')}</p>
       ${count ? `<div class="pair">${buttons}</div>` : ''}`)}
   </main>
-  <div class="foot"><button class="back" data-action="about">${text('back')}</button></div>`;
+  <div class="foot"><button class="back" data-action="config">${text('back')}</button></div>`;
 }
 
 export function previewHtml(read, all, options) {
