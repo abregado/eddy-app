@@ -16,7 +16,7 @@ export function statusLine() {
   if (state.status === 'none') return text('notConnected');
   if (state.status === 'pending') return text('waitingShort');
   if (state.status !== 'approved') return text('lockedShort');
-  if (state.unsent) return fill('unsent', state.unsent);
+  if (state.unsent) return state.sending ? text('sending') : fill('unsent', state.unsent);
   if (state.online === false) return text('offline');
   return text('synced');
 }
@@ -48,9 +48,9 @@ const joinHtml = () => card(text(state.status === 'none' ? 'connectTitle' : 'con
     <input id="device" name="device" maxlength="40" placeholder="${text('deviceExample')}" value="${escape(screen.name ?? state.device?.name ?? '')}">
     ${screen.needsCode || screen.wantsCode ? `
       <label class="l" for="code">${text('code')}</label>
-      <input id="code" name="code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ABCD-EFGH">
+      <input id="code" name="code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ABCD-EFGH" value="${escape(screen.code ?? '')}">
       <p class="small">${text('codeHint')}</p>` : ''}
-    <button class="main">${text('connect')}</button>
+    <button class="main" data-submit="join">${text('connect')}</button>
     ${screen.needsCode || screen.wantsCode ? '' : `<button type="button" class="link" data-server="code">${text('haveCode')}</button>`}
   </form>`);
 
@@ -84,14 +84,15 @@ function connectedHtml() {
   ${info ? card(text('backups'), `
     ${info.backupFailed ? `<p class="warn">${text('backupFailed')}</p>` : ''}
     <p>${backup ? fill('lastBackup', when(backup.at)) : text('noBackup')}</p>
-    <button class="plain" data-server="backup">${text('backupNow')}</button>`) : ''}
+    <button class="plain" data-server="backup">${text('backupNow')}</button>
+    ${screen.backedUp ? `<p class="done" role="status">${text('backupDone')}</p>` : ''}`) : ''}
   ${card(text('version'), `
     <p>${info ? `Eddy ${escape(info.version)}` : ''}</p>
     ${newest ? `<p>${newest.newest === info?.version ? text('upToDate') : `${fill('newer', escape(newest.newest))} <a href="${escape(newest.page)}" target="_blank" rel="noopener">${text('whatsNew')}</a>`}</p>` : ''}
     <button class="plain" data-server="newest">${text('checkUpdates')}</button>`)}
   ${card(text('address'), `
     <form data-form="move"><input name="address" aria-label="${text('address')}" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" value="${escape(screen.address ?? state.url)}">
-    <button class="plain">${text('changeAddress')}</button></form>`)}`;
+    <button class="plain" data-submit="move">${text('changeAddress')}</button></form>`)}`;
 }
 
 export const html = () => `
@@ -100,7 +101,7 @@ export const html = () => `
     : state.status === 'pending' ? pendingHtml() : state.status === 'approved' ? connectedHtml() : joinHtml()}</main>
   <div class="foot"><button class="back" data-action="home">${text('back')}</button></div>`;
 
-async function load() {
+export async function load() {
   if (state.status === 'approved') screen.info = await sync.call('devices').catch(() => screen.info);
   else if (['none', 'unknown'].includes(state.status)) screen.needsCode = (await sync.findServer(screen.address ?? (state.url || location.origin)).catch(() => null))?.needsCode;
   redraw();
@@ -125,6 +126,7 @@ export function stateChanged() {
 export function typed({ name, value }) {
   if (name === 'address') screen.address = value;
   if (name === 'device') screen.name = value;
+  if (name === 'code') screen.code = value;
 }
 
 export function submit(form) {
@@ -155,7 +157,13 @@ const actions = {
   async forget() { await sync.forget(); load(); },
   async allow(id) { await sync.call('devices/allow', { id }); sync.sync(); await load(); },
   async lock(id) { await sync.call('devices/lock', { id }); sync.sync(); await load(); },
-  async backup() { await sync.call('backup', {}); toast(text('backupDone')); await load(); },
+  async backup() {
+    screen.backedUp = false;
+    redraw();
+    await sync.call('backup', {});
+    screen.backedUp = true;
+    await load();
+  },
   async newest() { screen.newest = await sync.call('newest'); redraw(); },
 };
 export const act = (action, id) => attempt(() => actions[action](id));
@@ -165,4 +173,9 @@ export const banner = () => {
   const words = state.waiting ? text('wantsAccess') : state.backupFailed ? text('backupFailed') : state.refused ? text('refusedTitle') : text('lockedShort');
   return `<div class="notice"><span>${words}</span><button data-action="server">${text('show')}</button></div>`;
 };
-export const homeButton = () => `<button class="state" data-action="server">${icon(state.status === 'approved' && state.online !== false && !state.unsent ? 'cloud' : 'cloudOff')}<span id="sync">${statusLine()}</span></button>`;
+const stateIcon = () => {
+  if (state.status !== 'approved') return icon('cloudOff');
+  if (state.unsent && state.sending) return '<i class="spin"></i>';
+  return icon(state.online !== false && !state.unsent ? 'cloud' : 'cloudOff');
+};
+export const homeButton = () => `<button class="state" data-action="server">${stateIcon()}<span id="sync">${statusLine()}</span></button>`;

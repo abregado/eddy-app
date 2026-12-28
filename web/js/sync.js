@@ -5,7 +5,7 @@ const BATCH = 200;
 const EVERY = 30000; // while the app is open
 
 // state.status: 'none' (never connected), 'pending' (waiting to be allowed), 'approved', 'locked' or 'unknown' (the server does not know this device)
-export const state = { status: 'none', online: null, waiting: 0, unsent: 0, refused: 0, backupFailed: false, device: null, url: '', syncedAt: null };
+export const state = { status: 'none', online: null, waiting: 0, unsent: 0, sending: false, refused: 0, backupFailed: false, device: null, url: '', syncedAt: null };
 
 let tell = () => {};
 let running = null;
@@ -102,7 +102,12 @@ export function sync() {
   running = (async () => {
     do {
       again = false;
-      await round();
+      await refresh({ sending: true });
+      try {
+        await round();
+      } finally {
+        await refresh({ sending: false });
+      }
     } while (again);
   })().catch((error) => console.error(error)).finally(() => { running = null; });
   return running;

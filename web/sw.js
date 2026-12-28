@@ -15,6 +15,7 @@ const FILES = [
   './js/events.js',
   './js/icons.js',
   './js/pdf.js',
+  './js/pull.js',
   './js/report.js',
   './js/stats.js',
   './js/store.js',

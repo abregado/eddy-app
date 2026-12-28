@@ -2,9 +2,19 @@
 .seizure,.report{--ac:#3f37c9;--act:light-dark(#3f37c9,#aaa5ff)}
 .toilet{--ac:#a85400;--act:light-dark(#a85400,#ffb066)}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
-button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;transition:scale .2s,box-shadow .3s}
+/* Every button gets a tint of its own text colour: a little under the mouse, more when pressed. It shows at once and fades out. */
+@media(hover:hover){button:not(:disabled):hover{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,currentColor 9%,transparent)}}
+#app:not([data-pull]) button.down:not(:disabled){box-shadow:inset 0 0 0 100vmax color-mix(in srgb,currentColor 22%,transparent);scale:.97;transition-duration:0s}
+@media(prefers-reduced-motion:reduce){#app:not([data-pull]) button.down{scale:none}}
+/* Waiting for the server */
+.spin,[aria-busy=true]::after{display:inline-block;flex:none;width:1em;height:1em;border:.16em solid currentColor;border-right-color:transparent;border-radius:50%;animation:turn .8s linear infinite}
+.spin[hidden]{display:none}
+[aria-busy=true]{cursor:progress}
+[aria-busy=true]::after{content:"";margin-left:.6em;vertical-align:-.12em}
+@keyframes turn{to{rotate:1turn}}
 :focus-visible{outline:3px solid var(--act,var(--ink));outline-offset:3px}
 svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;display:block}
 #app{height:var(--height,100%);max-width:480px;margin:0 auto;display:flex;flex-direction:column;container-type:size;position:relative;overflow:hidden;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) 0 env(safe-area-inset-left,0)}
@@ -14,15 +24,15 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:3;stroke-l
 .seg{display:flex;background:var(--soft);border-radius:12px;padding:3px}
 .seg button{min-width:48px;min-height:40px;border-radius:10px;font-size:15px;font-weight:600}
 .seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
-main{flex:1;overflow-y:auto;padding:8px 20px 16px;display:flex;flex-direction:column}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain;translate:var(--pull,none);transition:translate var(--pull-time,0s);padding:8px 20px 16px;display:flex;flex-direction:column}
 .small{font-size:14px;color:var(--dim);margin:4px 0 0}
 h2{font-size:20px;margin:14px 0 4px}
 .log{list-style:none;margin:0;padding:0}
-.log button{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:11px 0;border-bottom:1px solid var(--line)}
+.log button{display:flex;gap:14px;align-items:center;width:calc(100% + 20px);text-align:left;margin:0 -10px;padding:11px 10px;border-bottom:1px solid var(--line)}
 .log svg{font-size:30px;color:var(--act);flex:none}
 .log b{display:block;font-weight:600}
 .log span span{display:block;font-size:15px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.foot{flex:none;padding:12px 16px max(16px,env(safe-area-inset-bottom,0px));display:flex;gap:12px;background:var(--bg);border-top:1px solid var(--line)}
+.foot{position:relative;flex:none;padding:12px 16px max(16px,env(safe-area-inset-bottom,0px));display:flex;gap:12px;background:var(--bg);border-top:1px solid var(--line)}
 .new{flex:1;min-height:138px;border-radius:24px;background:var(--ac);color:#fff;font-size:20px;font-weight:650;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
 .new svg{font-size:60px}
 .prog{display:flex;gap:6px;margin:0 0 12px}
@@ -72,6 +82,8 @@ textarea:focus{outline:0;border-color:var(--act)}
 .wheel::-webkit-scrollbar{display:none}
 .wheel:focus-visible{outline-offset:-3px;border-radius:18px}
 .wheel div{height:var(--h);line-height:var(--h);scroll-snap-align:center;font-size:32px;color:var(--dim);font-variant-numeric:tabular-nums;cursor:pointer;padding-right:50%;text-align:right}
+.dial:active{cursor:grabbing}
+@media(hover:hover){.wheel div:hover,.digits:hover{color:var(--act)}textarea:hover{border-color:var(--dim)}}
 .wheel div.on{font-size:48px;font-weight:700;color:var(--ink)}
 .unit{position:absolute;top:calc(50% - .7em);font-weight:600;font-size:18px;color:var(--act);pointer-events:none}
 @container(max-height:600px){.wheels{--h:52px}}
@@ -94,6 +106,8 @@ textarea:focus{outline:0;border-color:var(--act)}
 .tag{font-style:normal;font-weight:600;font-size:12px;padding:2px 8px;border-radius:9px;background:var(--soft);color:var(--dim);vertical-align:2px}
 .notice{display:flex;align-items:center;justify-content:space-between;background:var(--soft);border-radius:16px;padding:4px 8px 4px 18px;font-weight:600}
 .notice button{min-height:44px;padding:0 12px;text-decoration:underline;text-underline-offset:3px}
+.notice button,.round,.delete,.state,.link,#toast button{border-radius:12px}
+#pull{position:fixed;left:0;right:0;height:0;opacity:0;overflow:hidden;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;font-weight:600;color:var(--dim);transition:height var(--pull-time,0s),opacity var(--pull-time,0s)}
 /* Report screen */
 button:disabled{opacity:.4;cursor:default}
 .withicon{display:flex;align-items:center;gap:8px;align-self:center}
@@ -123,7 +137,7 @@ button:disabled{opacity:.4;cursor:default}
 
 /* Server screen */
 .state{display:flex;align-items:center;gap:8px;min-height:40px;padding:0;font-size:14px;color:var(--dim);text-align:left}
-.state svg{font-size:22px;flex:none}
+.state svg,.state .spin{font-size:22px;flex:none}
 .card form{margin:0}
 .card input{width:100%;min-height:52px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;padding:0 14px}
 .card input:focus{outline:0;border-color:var(--ink)}
@@ -140,4 +154,6 @@ button:disabled{opacity:.4;cursor:default}
 .devices .buttons{display:flex;gap:8px}
 .devices .plain{margin:0}
 .devices .strong{background:var(--ink);color:var(--bg)}
+.card .done{margin:10px 0 0;font-weight:600}
+.done::before{content:"✓ "}
 .warn{font-weight:600;color:light-dark(#b3261e,#ff8a80)}

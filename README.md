@@ -46,6 +46,7 @@ Every push to `main` publishes `web/` through `.github/workflows/pages.yml`. Thi
 | `web/js/store.js` | Saving to IndexedDB |
 | `web/js/config.js` | Says whether there is a server. Off here, and turned on by the server when it hands out the app. |
 | `web/js/sync.js` | Talks to the server |
+| `web/js/pull.js` | Pull down and hold to refresh |
 | `web/js/devices.js` | The screen for devices, backup and version |
 | `web/js/app.js` | The screens and the step-by-step flow |
 | `web/sw.js` | Offline copy. A new file in `web/` must be added to its `FILES` list. |

@@ -6,6 +6,7 @@ import { demoEntries } from './demo.js';
 import { buildReport } from './report.js';
 import { SERVER } from './config.js';
 import * as devices from './devices.js';
+import { startPull } from './pull.js';
 import * as sync from './sync.js';
 import * as store from './store.js';
 import * as widgets from './widgets.js';
@@ -17,6 +18,7 @@ let entries = [];
 let view = 'home'; // 'home', 'about', 'report', 'server' or 'form'
 let form = null; // { type, step, at, values, original, durationTouched }
 let waitingWorker = null;
+let registration = null; // of the service worker
 let busy = false;
 
 const isExample = (entry) => entry.example;
@@ -24,6 +26,74 @@ const isExample = (entry) => entry.example;
 const loadKnown = async () => (await store.loadEntries()).filter((entry) => TYPES[entry.type]);
 // Examples would mix with the real entries, and deleting everything would do so on every device.
 const shared = () => SERVER && sync.state.status !== 'none';
+
+// ---- Feedback ----
+
+const selectorOf = (element) => Object.entries(element.dataset ?? {}).map(([key, value]) => `[data-${key}="${value}"]`).join('');
+const pause = (time) => new Promise((done) => { setTimeout(done, time); });
+
+// Buttons that wait for something show a spinner. They are remembered here, because the screen may be drawn again meanwhile.
+const waiting = new Set();
+const isWaiting = (button) => waiting.has(selectorOf(button));
+function showWaiting() {
+  for (const button of app.querySelectorAll('button[aria-busy]')) if (!isWaiting(button)) button.removeAttribute('aria-busy');
+  for (const selector of waiting) app.querySelector(selector)?.setAttribute('aria-busy', 'true');
+}
+async function wait(button, work) {
+  const selector = selectorOf(button);
+  waiting.add(selector);
+  showWaiting();
+  try {
+    await Promise.all([work(), pause(400)]); // long enough to be seen
+  } finally {
+    waiting.delete(selector);
+    showWaiting();
+  }
+}
+
+// The pressed look. :active is not used, because phones show it late or, for a quick tap, not at all.
+let pressTimer;
+const lift = () => { clearTimeout(pressTimer); app.querySelectorAll('.down').forEach((button) => button.classList.remove('down')); };
+app.addEventListener('pointerdown', (event) => {
+  lift();
+  const button = event.target.closest('button');
+  if (!button || !event.isPrimary || event.button) return;
+  const press = () => button.classList.add('down');
+  if (event.pointerType === 'touch') pressTimer = setTimeout(press, 60); // this may be the start of scrolling
+  else press();
+  button.addEventListener('pointerup', () => { clearTimeout(pressTimer); press(); pressTimer = setTimeout(lift, 120); }, { once: true });
+});
+document.addEventListener('pointercancel', lift);
+document.addEventListener('pointerup', (event) => { if (!event.target.closest?.('.down')) lift(); });
+
+// A tap is lost if its button is replaced between finger down and finger up, so redraw() waits for the finger.
+let held = false;
+let redrawAfter = false;
+function letGo() {
+  held = false;
+  if (!redrawAfter) return;
+  redrawAfter = false;
+  redraw();
+}
+document.addEventListener('pointerdown', (event) => { if (event.isPrimary && event.button === 0) held = true; }, true);
+for (const name of ['pointerup', 'pointercancel']) document.addEventListener(name, () => setTimeout(letGo, 50), true); // after the click
+addEventListener('blur', letGo);
+
+const pull = startPull(app, {
+  allowed: () => view === 'home' || view === 'server',
+  // Without a server there is still a newer version of the app to look for, and entries from another tab.
+  async refresh() {
+    letGo(); // the finger may still be holding, and new entries should show now
+    const looking = Promise.race([registration?.update().catch(() => {}), pause(4000)]);
+    if (SERVER) await sync.sync();
+    else await looking;
+    if (view === 'server') await devices.load();
+    await showFresh();
+    if (!SERVER) return text('refreshed');
+    const { status, online, unsent } = sync.state;
+    return status === 'approved' && online && !unsent ? text('refreshed') : devices.statusLine();
+  },
+});
 
 // ---- Average duration of the chosen type of seizure ----
 
@@ -139,10 +209,9 @@ function reportHtml() {
 function reportChanged() {
   localStorage.setItem(REPORT, JSON.stringify(report));
   const top = app.querySelector('main').scrollTop;
-  const { dataset } = document.activeElement;
+  const same = selectorOf(document.activeElement);
   render();
   app.querySelector('main').scrollTop = top;
-  const same = Object.entries(dataset ?? {}).map(([key, value]) => `[data-${key}="${value}"]`).join('');
   if (same) app.querySelector(same)?.focus({ preventScroll: true });
 }
 
@@ -189,11 +258,18 @@ function formHtml() {
   <div class="foot"><button class="back" data-action="back">${text(form.step ? 'back' : 'cancel')}</button><button class="next" data-action="next"></button></div>`;
 }
 
+let drawn = {}; // the screen that is showing, and its HTML
+
 function render() {
+  redrawAfter = false;
+  if (drawn.view !== view) pull.reset();
+  drawn = { view };
   document.documentElement.lang = ['de', 'en'][getLanguage()];
   if (view !== 'form') {
     app.className = view === 'report' ? 'report' : '';
-    app.innerHTML = { home: homeHtml, about: aboutHtml, report: reportHtml, server: devices.html }[view]();
+    drawn.html = { home: homeHtml, about: aboutHtml, report: reportHtml, server: devices.html }[view]();
+    app.innerHTML = drawn.html;
+    showWaiting();
     return;
   }
   const fields = TYPES[form.type].steps[form.step].fields;
@@ -301,7 +377,7 @@ const actions = {
     }));
     if (await write(() => store.putEntries(list))) goHome();
   },
-  update() { waitingWorker.postMessage('update'); },
+  update(button) { wait(button, () => { waitingWorker.postMessage('update'); return pause(10000); }); }, // the page loads again before that
   next() {
     if (form.step === 0) form.at ??= Date.now(); // the clock stops here, not when saving
     if (form.step === TYPES[form.type].steps.length - 1) return save();
@@ -323,10 +399,10 @@ const actions = {
 
 app.addEventListener('click', (event) => {
   const button = event.target.closest('button');
-  if (!button) return;
+  if (!button || isWaiting(button)) return;
   const data = button.dataset;
-  if (data.server) return devices.act(data.server, data.id);
-  if (data.action) actions[data.action]();
+  if (data.server) return wait(button, () => devices.act(data.server, data.id));
+  if (data.action) actions[data.action](button);
   else if (data.language) { setLanguage(+data.language); render(); }
   else if (data.layout) { report.layout = data.layout; reportChanged(); }
   else if (data.toggle) { report[data.toggle] = !report[data.toggle]; reportChanged(); }
@@ -356,7 +432,7 @@ app.addEventListener('click', (event) => {
 
 app.addEventListener('submit', (event) => {
   event.preventDefault();
-  devices.submit(event.target);
+  if (!isWaiting(event.submitter)) wait(event.submitter, () => devices.submit(event.target));
 });
 
 app.addEventListener('input', (event) => {
@@ -371,6 +447,11 @@ setInterval(() => { if (view === 'form' && form.at == null) widgets.paintClock(f
 
 // Draws the screen again without losing the place, for changes that nobody tapped for.
 function redraw() {
+  if (view === 'home' && drawn.view === view && drawn.html === homeHtml()) return;
+  if (held) {
+    redrawAfter = true;
+    return;
+  }
   const toastBox = document.querySelector('#toast');
   const top = app.querySelector('main')?.scrollTop;
   const { id } = document.activeElement;
@@ -419,11 +500,11 @@ if (viewport) {
 async function startWorker() {
   if (!('serviceWorker' in navigator)) return;
   const hadWorker = !!navigator.serviceWorker.controller;
-  const registration = await navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' });
+  registration = await navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' });
   const offer = (worker) => {
     if (!worker || !hadWorker) return;
     waitingWorker = worker;
-    if (view === 'home' && !document.querySelector('#toast')) render();
+    if (view === 'home') redraw();
   };
   offer(registration.waiting);
   registration.addEventListener('updatefound', () => {

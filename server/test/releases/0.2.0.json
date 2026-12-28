@@ -1,0 +1,567 @@
+{
+ "epoch": null,
+ "cursor": 0,
+ "entries": [
+  {
+   "id": "entry-000000",
+   "type": "toilet",
+   "at": 1760000000000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000000,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000001",
+   "type": "seizure",
+   "at": 1760000060000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000001,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 1 – müde, „ruhig“ 😴"
+   }
+  },
+  {
+   "id": "entry-000002",
+   "type": "toilet",
+   "at": 1760000120000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000002,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000003",
+   "type": "seizure",
+   "at": 1760000180000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000003,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 3 – müde, „ruhig“ 😴"
+   },
+   "deletedAt": 1760000000003
+  },
+  {
+   "id": "entry-000004",
+   "type": "toilet",
+   "at": 1760000240000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000004,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000005",
+   "type": "seizure",
+   "at": 1760000300000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000005,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 5 – müde, „ruhig“ 😴"
+   }
+  },
+  {
+   "id": "entry-000006",
+   "type": "toilet",
+   "at": 1760000360000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000006,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000007",
+   "type": "seizure",
+   "at": 1760000420000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000007,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 7 – müde, „ruhig“ 😴"
+   }
+  },
+  {
+   "id": "entry-000008",
+   "type": "toilet",
+   "at": 1760000480000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000008,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000009",
+   "type": "seizure",
+   "at": 1760000540000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000009,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 9 – müde, „ruhig“ 😴"
+   }
+  },
+  {
+   "id": "entry-000010",
+   "type": "toilet",
+   "at": 1760000600000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000010,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000011",
+   "type": "seizure",
+   "at": 1760000660000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000011,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 11 – müde, „ruhig“ 😴"
+   }
+  },
+  {
+   "id": "entry-000012",
+   "type": "toilet",
+   "at": 1760000720000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000012,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000013",
+   "type": "seizure",
+   "at": 1760000780000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000013,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 13 – müde, „ruhig“ 😴"
+   }
+  },
+  {
+   "id": "entry-000014",
+   "type": "toilet",
+   "at": 1760000840000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000014,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000015",
+   "type": "seizure",
+   "at": 1760000900000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000015,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 15 – müde, „ruhig“ 😴"
+   }
+  },
+  {
+   "id": "entry-000016",
+   "type": "toilet",
+   "at": 1760000960000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000016,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000017",
+   "type": "seizure",
+   "at": 1760001020000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000017,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 17 – müde, „ruhig“ 😴"
+   }
+  },
+  {
+   "id": "entry-000018",
+   "type": "toilet",
+   "at": 1760001080000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000018,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000019",
+   "type": "seizure",
+   "at": 1760001140000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000019,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 19 – müde, „ruhig“ 😴"
+   }
+  },
+  {
+   "id": "entry-000020",
+   "type": "toilet",
+   "at": 1760001200000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000020,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000021",
+   "type": "seizure",
+   "at": 1760001260000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000021,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 21 – müde, „ruhig“ 😴"
+   }
+  },
+  {
+   "id": "entry-000022",
+   "type": "toilet",
+   "at": 1760001320000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000022,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000023",
+   "type": "seizure",
+   "at": 1760001380000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000023,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 23 – müde, „ruhig“ 😴"
+   }
+  },
+  {
+   "id": "entry-000024",
+   "type": "toilet",
+   "at": 1760001440000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000024,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000025",
+   "type": "seizure",
+   "at": 1760001500000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000025,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 25 – müde, „ruhig“ 😴"
+   }
+  },
+  {
+   "id": "entry-000026",
+   "type": "toilet",
+   "at": 1760001560000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000026,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000027",
+   "type": "seizure",
+   "at": 1760001620000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000027,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 27 – müde, „ruhig“ 😴"
+   }
+  },
+  {
+   "id": "entry-000028",
+   "type": "toilet",
+   "at": 1760001680000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000028,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000029",
+   "type": "seizure",
+   "at": 1760001740000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000029,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 29 – müde, „ruhig“ 😴"
+   }
+  },
+  {
+   "id": "entry-000030",
+   "type": "toilet",
+   "at": 1760001800000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000030,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000031",
+   "type": "seizure",
+   "at": 1760001860000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000031,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 31 – müde, „ruhig“ 😴"
+   }
+  },
+  {
+   "id": "entry-000032",
+   "type": "toilet",
+   "at": 1760001920000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000032,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000033",
+   "type": "seizure",
+   "at": 1760001980000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000033,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 33 – müde, „ruhig“ 😴"
+   }
+  },
+  {
+   "id": "entry-000034",
+   "type": "toilet",
+   "at": 1760002040000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000034,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000035",
+   "type": "seizure",
+   "at": 1760002100000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000035,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 35 – müde, „ruhig“ 😴"
+   }
+  },
+  {
+   "id": "entry-000036",
+   "type": "toilet",
+   "at": 1760002160000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000036,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000037",
+   "type": "seizure",
+   "at": 1760002220000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000037,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 37 – müde, „ruhig“ 😴"
+   }
+  },
+  {
+   "id": "entry-000038",
+   "type": "toilet",
+   "at": 1760002280000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000038,
+   "values": {
+    "method": "catheter",
+    "diaper": true,
+    "urine": 2,
+    "urineNote": "",
+    "stool": 5,
+    "position": "wet"
+   }
+  },
+  {
+   "id": "entry-000039",
+   "type": "seizure",
+   "at": 1760002340000,
+   "createdAt": 1760000000000,
+   "updatedAt": 1760000000039,
+   "values": {
+    "size": "big",
+    "state": "awake",
+    "duration": 90,
+    "note": "Nr. 39 – müde, „ruhig“ 😴"
+   }
+  }
+ ]
+}

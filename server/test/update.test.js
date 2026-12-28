@@ -82,6 +82,20 @@ test('an update makes a backup first and keeps every entry', () => {
   assert.deepEqual(rows(backup), before);
 });
 
+test('a new version without a new layout makes a backup too, but only on its first start', () => {
+  const dir = sample(version);
+  const before = rows(main(dir));
+  open(dir).close();
+  assert.equal(backupsOf(dir, 'before-update').length, 0, 'the same version again');
+  open(dir, { appVersion: '9.0.0' }).close();
+  open(dir, { appVersion: '9.0.0' }).close();
+  const [backup, ...others] = backupsOf(dir, 'before-update');
+  assert.equal(others.length, 0);
+  assert.ok(backup.endsWith(`-v${version}.db`));
+  assert.deepEqual(rows(backup), before);
+  assert.deepEqual(rows(main(dir)), before);
+});
+
 test('a power cut at any step of an update loses nothing', () => {
   let cuts = 0;
   for (let cutAt = 1; ; cutAt++) {

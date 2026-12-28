@@ -228,12 +228,14 @@ function updateIfNeeded(at, dir, appVersion, migrations, step) {
   }
 
   const db = openExisting(at.database, migrations);
-  if (version(db) === migrations.length) return db.close();
+  const sameLayout = version(db) === migrations.length;
+  if (sameLayout && getMeta(db, 'app_version') === appVersion) return db.close();
   try {
     try {
       step('before backup');
       makeBackup(db, dir, 'before-update');
       step('after backup');
+      if (sameLayout) return; // only the app is new
       db.exec(`VACUUM INTO ${quote(at.work)}`);
       step('after copy');
     } finally {
