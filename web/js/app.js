@@ -1,6 +1,9 @@
 import { TYPES, EXAMPLES } from './events.js';
 import { icon } from './icons.js';
 import { text, pick, escape, getLanguage, setLanguage, formatDuration, formatTime, formatDay } from './text.js';
+import { allFields, describe } from './describe.js';
+import { demoEntries } from './demo.js';
+import { buildReport } from './report.js';
 import * as store from './store.js';
 import * as widgets from './widgets.js';
 
@@ -8,13 +11,12 @@ const app = document.querySelector('#app');
 const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 let entries = [];
-let view = 'home'; // 'home', 'about' or 'form'
+let view = 'home'; // 'home', 'about', 'report' or 'form'
 let form = null; // { type, step, at, values, original, durationTouched }
 let waitingWorker = null;
 let busy = false;
 
 const isExample = (entry) => entry.example;
-const allFields = (type) => TYPES[type].steps.flatMap((step) => step.fields.map((field) => ({ ...field, short: step.short })));
 
 // ---- Average duration of the chosen type of seizure ----
 
@@ -31,21 +33,7 @@ function averageFor(field) {
 
 // ---- Screens ----
 
-function summary(entry) {
-  const parts = [];
-  for (const field of allFields(entry.type)) {
-    const value = entry.values[field.id];
-    if (value == null || value === '' || value === false) continue;
-    if (field.kind === 'one') {
-      const name = pick(field.options.find((o) => o.value === value).name);
-      parts.push(field.level ? `${pick(field.short)} ${field.numbered ? `${value} (${name})` : name}` : name);
-    }
-    if (field.kind === 'check') parts.push(pick(field.name));
-    if (field.kind === 'duration') parts.push(`${formatDuration(value)} ${text('min')}`);
-    if (field.kind === 'note') parts.push(value);
-  }
-  return parts.join(', ') || '–';
-}
+const summary = (entry) => describe(entry).map((part) => part.text).join(', ') || '–';
 
 const languageSwitch = () => `
   <div class="seg">${['DE', 'EN'].map((name, i) => `<button data-language="${i}" aria-pressed="${getLanguage() === i}" aria-label="${['Deutsch', 'English'][i]}">${name}</button>`).join('')}</div>`;
@@ -73,7 +61,7 @@ function homeHtml() {
   </div>
   <main>
     ${waitingWorker ? `<div class="notice"><span>${text('update')}</span><button data-action="update">${text('load')}</button></div>` : ''}
-    <h2>${text('recent')}</h2>
+    <div class="row"><h2>${text('recent')}</h2><button class="plain withicon" data-action="report">${icon('report')}${text('report')}</button></div>
     ${rows ? `<ul class="log">${rows}</ul>` : `<p>${text('empty')}</p>${examplesButton()}${installed ? '' : installCard()}`}
   </main>
   <div class="foot">${Object.entries(TYPES).map(([type, t]) => `<button class="new ${type}" data-new="${type}">${icon(t.icon)}${pick(t.name)}</button>`).join('')}</div>`;
@@ -89,6 +77,96 @@ const aboutHtml = () => `
     </section>
   </main>
   <div class="foot"><button class="back" data-action="home">${text('back')}</button></div>`;
+
+// ---- Report ----
+
+const REPORT = 'eddy-report';
+const LIMITS = { showMonths: [1, 12], meanMonths: [1, 24] };
+const report = {
+  layout: 'list', seizure: true, toilet: false, notes: true,
+  table: true, charts: true, trend: true, link: true,
+  showMonths: 3, meanMonths: 6,
+};
+try {
+  Object.assign(report, JSON.parse(localStorage.getItem(REPORT)));
+} catch {
+  // Unreadable settings: keep the ones above.
+}
+let reportSource = null; // 'own' or 'demo'
+const ownEntries = () => entries.filter((entry) => !isExample(entry));
+const reportHasContent = () => ['seizure', 'toilet', 'table', 'charts', 'trend', 'link'].some((key) => report[key]);
+
+function reportHtml() {
+  const check = (key, name) => `
+    <button class="opt" role="checkbox" data-toggle="${key}" aria-checked="${report[key]}"><span>${name}</span><span class="box"></span></button>`;
+  const layout = (key, name) => `<button class="pick" data-layout="${key}" aria-pressed="${report.layout === key}">${icon(key)}<span>${name}</span></button>`;
+  const stepper = (key) => {
+    const [least, most] = LIMITS[key];
+    const button = (by, sign, name, end) => `<button data-stepper="${key}" data-by="${by}" aria-label="${text(key)}: ${name}" ${report[key] === end ? 'disabled' : ''}>${sign}</button>`;
+    return `
+    <div class="stepper"><span>${text(key)}<small>${text(`${key}Hint`)}</small></span>
+      ${button(-1, '−', text('fewer'), least)}<output>${report[key]}</output>${button(1, '+', text('greater'), most)}</div>`;
+  };
+  const source = (key, name, off) => `<button data-source="${key}" aria-pressed="${reportSource === key}" ${off ? 'disabled' : ''}>${name}</button>`;
+  const noOwn = !ownEntries().length;
+  return `
+  <div class="top"><h1>${text('report')}</h1><p class="small">${text('blankHint')}</p></div>
+  <main>
+    <div class="grid c2">${layout('list', text('layoutList'))}${layout('calendar', text('layoutCalendar'))}</div>
+    <h2>${text('include')}</h2>
+    ${Object.entries(TYPES).map(([type, t]) => check(type, pick(t.name))).join('')}
+    ${check('notes', `${text('notes')}<small>${text('notesHint')}</small>`)}
+    ${stepper('showMonths')}
+    <h2>${text('statistics')}</h2>
+    ${['table', 'charts', 'trend', 'link'].map((key) => check(key, text('parts')[key])).join('')}
+    ${stepper('meanMonths')}
+    <h2>${text('source')}</h2>
+    <div class="seg">${source('demo', text('sourceDemo'))}${source('own', text('sourceOwn'), noOwn)}</div>
+    ${noOwn ? `<p class="small">${text('sourceNone')}</p>` : ''}
+  </main>
+  <div class="foot"><button class="back" data-action="home">${text('back')}</button><button class="next" data-action="createReport" ${reportHasContent() ? '' : 'disabled'}>${text('create')}</button></div>`;
+}
+
+// Draws the report screen again without losing the place.
+function reportChanged() {
+  localStorage.setItem(REPORT, JSON.stringify(report));
+  const top = app.querySelector('main').scrollTop;
+  const { dataset } = document.activeElement;
+  render();
+  app.querySelector('main').scrollTop = top;
+  const same = Object.entries(dataset ?? {}).map(([key, value]) => `[data-${key}="${value}"]`).join('');
+  if (same) app.querySelector(same)?.focus({ preventScroll: true });
+}
+
+async function createReport() {
+  const now = Date.now();
+  const demo = reportSource === 'demo';
+  let file;
+  try {
+    const bytes = buildReport(demo ? demoEntries(now) : ownEntries(), report, { now, demo });
+    const d = new Date(now);
+    const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+    file = new File([bytes], `${text('fileName')}-${day}.pdf`, { type: 'application/pdf' });
+  } catch (error) {
+    console.error(error);
+    return toast(text('reportFailed'));
+  }
+  // On a phone the share sheet has printing, mail and saving. An installed iPhone app has no downloads.
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return; // closed without choosing
+      console.error(error);
+    }
+  }
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
 
 function formHtml() {
   const type = TYPES[form.type];
@@ -106,8 +184,8 @@ function formHtml() {
 function render() {
   document.documentElement.lang = ['de', 'en'][getLanguage()];
   if (view !== 'form') {
-    app.className = '';
-    app.innerHTML = view === 'home' ? homeHtml() : aboutHtml();
+    app.className = view === 'report' ? 'report' : '';
+    app.innerHTML = { home: homeHtml, about: aboutHtml, report: reportHtml }[view]();
     return;
   }
   const fields = TYPES[form.type].steps[form.step].fields;
@@ -194,6 +272,8 @@ async function remove(list, message) {
 
 const actions = {
   about() { view = 'about'; render(); },
+  report() { view = 'report'; reportSource = ownEntries().length ? 'own' : 'demo'; render(); },
+  createReport,
   home: goHome,
   save,
   remove: () => remove([form.original], text('removed')),
@@ -233,7 +313,14 @@ app.addEventListener('click', (event) => {
   const data = button.dataset;
   if (data.action) actions[data.action]();
   else if (data.language) { setLanguage(+data.language); render(); }
-  else if (data.new) openForm({ type: data.new, step: 0, at: null, values: {}, original: null, durationTouched: false });
+  else if (data.layout) { report.layout = data.layout; reportChanged(); }
+  else if (data.toggle) { report[data.toggle] = !report[data.toggle]; reportChanged(); }
+  else if (data.source) { reportSource = data.source; reportChanged(); }
+  else if (data.stepper) {
+    const [least, most] = LIMITS[data.stepper];
+    report[data.stepper] = Math.max(least, Math.min(most, report[data.stepper] + +data.by));
+    reportChanged();
+  } else if (data.new) openForm({ type: data.new, step: 0, at: null, values: {}, original: null, durationTouched: false });
   else if (data.edit) {
     const original = entries.find((e) => e.id === data.edit);
     openForm({ type: original.type, step: 0, at: original.at, values: { ...original.values }, original, durationTouched: true });

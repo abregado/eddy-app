@@ -24,6 +24,11 @@ Every push to `main` publishes `web/` through `.github/workflows/pages.yml`. Thi
 | `web/js/icons.js` | The icons |
 | `web/js/text.js` | All other wording, German and English side by side |
 | `web/js/widgets.js` | The input widgets: clock, buttons, checkbox, duration wheels, notes |
+| `web/js/describe.js` | Puts an entry into words |
+| `web/js/report.js` | The layout of the PDF report |
+| `web/js/stats.js` | Mean, variance, trend, forecast and correlation |
+| `web/js/pdf.js` | A small PDF writer, so that reports work offline and without a library |
+| `web/js/demo.js` | Made-up entries for trying reports out. They are never saved. |
 | `web/js/store.js` | Saving to IndexedDB |
 | `web/js/app.js` | The screens and the step-by-step flow |
 | `web/sw.js` | Offline copy. A new file in `web/` must be added to its `FILES` list. |

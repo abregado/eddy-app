@@ -1,5 +1,5 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#111,#f5f5f7);--soft:light-dark(#f0f0f3,#1f1f22);--dim:light-dark(#5c5c63,#a5a5ad);--line:light-dark(#d9d9de,#38383c)}
-.seizure{--ac:#3f37c9;--act:light-dark(#3f37c9,#aaa5ff)}
+.seizure,.report{--ac:#3f37c9;--act:light-dark(#3f37c9,#aaa5ff)}
 .toilet{--ac:#a85400;--act:light-dark(#a85400,#ffb066)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -94,6 +94,23 @@ textarea:focus{outline:0;border-color:var(--act)}
 .tag{font-style:normal;font-weight:600;font-size:12px;padding:2px 8px;border-radius:9px;background:var(--soft);color:var(--dim);vertical-align:2px}
 .notice{display:flex;align-items:center;justify-content:space-between;background:var(--soft);border-radius:16px;padding:4px 8px 4px 18px;font-weight:600}
 .notice button{min-height:44px;padding:0 12px;text-decoration:underline;text-underline-offset:3px}
+/* Report screen */
+button:disabled{opacity:.4;cursor:default}
+.withicon{display:flex;align-items:center;gap:8px;align-self:center}
+.withicon svg{font-size:22px}
+.report main{gap:8px}
+.report main>*{flex-shrink:0}
+.report .grid{margin-bottom:0}
+.report .seg{align-self:flex-start}
+.report .seg button{padding:0 16px}
+.opt,.stepper{display:flex;align-items:center;gap:12px;min-height:56px;border-radius:16px;background:var(--soft);padding:8px 14px 8px 18px;font-weight:600;text-align:left;width:100%}
+.opt small,.stepper small{display:block;font-size:14px;font-weight:400;color:var(--dim)}
+.opt .box{flex:none;width:30px;height:30px}
+.opt[aria-checked=true] .box{background:var(--ac);border-color:var(--ac)}
+.stepper span{flex:1}
+.stepper button{flex:none;width:46px;height:46px;border-radius:50%;background:var(--bg);font-size:26px;line-height:1}
+.stepper output{min-width:28px;text-align:center;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+
 /* Low screens: a phone on its side, or the keyboard open */
 @container(max-height:480px){
 .new{min-height:72px;flex-direction:row}
