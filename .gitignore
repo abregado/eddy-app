@@ -22,6 +22,9 @@
 *.p12
 *.pfx
 
+# Preview of the web manual
+/manual/preview/
+
 # Node
 node_modules/
 npm-debug.log*
