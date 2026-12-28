@@ -29,6 +29,8 @@ const ICONS = {
   list: '<path d="M17 12h25M17 24h25M17 36h25M6 12h3M6 24h3M6 36h3"/>',
   calendar: '<path d="M6 10h36v32H6zM6 19h36M15 5v9M33 5v9M18 19v23M30 19v23M6 30h36"/>',
   menu: '<circle cx="24" cy="24" r="19"/><path d="M24 22v12"/><circle cx="24" cy="14.5" r="1" fill="currentColor"/>',
+  cloud: '<path d="M14 38a10 10 0 0 1-1-20 13 13 0 0 1 25 3 8.5 8.5 0 0 1-1 17zM18 28l5 5 9-10"/>',
+  cloudOff: '<path d="M14 38a10 10 0 0 1-1-20 13 13 0 0 1 25 3 8.5 8.5 0 0 1-1 17zM24 22v7"/><circle cx="24" cy="33.5" r="1" fill="currentColor"/>',
   bin: '<path d="M8 13h32M19 13V7h10v6M12 13l2 29h20l2-29M20 21v13M28 21v13"/>',
 };
 

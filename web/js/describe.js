@@ -12,7 +12,8 @@ export function describe(entry) {
     if (value == null || value === '' || value === false) continue;
     const add = (words) => parts.push({ kind: field.kind, text: words });
     if (field.kind === 'one') {
-      const name = pick(field.options.find((o) => o.value === value).name);
+      const option = field.options.find((o) => o.value === value);
+      const name = option ? pick(option.name) : String(value); // an option that only a newer version of the app knows
       add(field.level ? `${pick(field.short)} ${field.numbered ? `${value} (${name})` : name}` : name);
     }
     if (field.kind === 'check') add(pick(field.name));

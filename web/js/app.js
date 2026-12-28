@@ -4,6 +4,9 @@ import { text, pick, escape, getLanguage, setLanguage, formatDuration, formatTim
 import { allFields, describe } from './describe.js';
 import { demoEntries } from './demo.js';
 import { buildReport } from './report.js';
+import { SERVER } from './config.js';
+import * as devices from './devices.js';
+import * as sync from './sync.js';
 import * as store from './store.js';
 import * as widgets from './widgets.js';
 
@@ -11,12 +14,16 @@ const app = document.querySelector('#app');
 const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 let entries = [];
-let view = 'home'; // 'home', 'about', 'report' or 'form'
+let view = 'home'; // 'home', 'about', 'report', 'server' or 'form'
 let form = null; // { type, step, at, values, original, durationTouched }
 let waitingWorker = null;
 let busy = false;
 
 const isExample = (entry) => entry.example;
+// Entries of a type that only a newer version of the app knows are kept, but not shown.
+const loadKnown = async () => (await store.loadEntries()).filter((entry) => TYPES[entry.type]);
+// Examples would mix with the real entries, and deleting everything would do so on every device.
+const shared = () => SERVER && sync.state.status !== 'none';
 
 // ---- Average duration of the chosen type of seizure ----
 
@@ -45,7 +52,7 @@ const installCard = () => `
     <ol>${text('installSteps').map((step) => `<li>${step}</li>`).join('')}</ol>
   </section>`;
 
-const examplesButton = () => entries.some(isExample)
+const examplesButton = () => shared() && !entries.some(isExample) ? '' : entries.some(isExample)
   ? `<button class="plain" data-action="removeExamples">${text('removeExamples')}</button>`
   : `<button class="plain" data-action="addExamples">${text('addExamples')}</button>`;
 
@@ -57,10 +64,11 @@ function homeHtml() {
   return `
   <div class="top">
     <div class="row"><h1>Eddy</h1><div class="row">${languageSwitch()}<button class="round" data-action="about" aria-label="${text('about')}">${icon('menu')}</button></div></div>
-    <p class="small">${text('local')}</p>
+    ${SERVER ? devices.homeButton() : `<p class="small">${text('local')}</p>`}
   </div>
   <main>
     ${waitingWorker ? `<div class="notice"><span>${text('update')}</span><button data-action="update">${text('load')}</button></div>` : ''}
+    ${SERVER ? devices.banner() : ''}
     <div class="row"><h2>${text('recent')}</h2><button class="plain withicon" data-action="report">${icon('report')}${text('report')}</button></div>
     ${rows ? `<ul class="log">${rows}</ul>` : `<p>${text('empty')}</p>${examplesButton()}${installed ? '' : installCard()}`}
   </main>
@@ -71,9 +79,9 @@ const aboutHtml = () => `
   <div class="top"><div class="row"><h1>${text('about')}</h1>${languageSwitch()}</div></div>
   <main>
     ${installed ? '' : installCard()}
-    <section class="card"><h2>${text('dataTitle')}</h2><p>${text('dataText')}</p>
+    <section class="card"><h2>${text('dataTitle')}</h2><p>${text(shared() ? 'sharedData' : 'dataText')}</p>
       ${examplesButton()}
-      ${entries.length ? `<button class="plain" data-action="clearAll">${text('clearAll')}</button>` : ''}
+      ${entries.length && !shared() ? `<button class="plain" data-action="clearAll">${text('clearAll')}</button>` : ''}
     </section>
   </main>
   <div class="foot"><button class="back" data-action="home">${text('back')}</button></div>`;
@@ -185,7 +193,7 @@ function render() {
   document.documentElement.lang = ['de', 'en'][getLanguage()];
   if (view !== 'form') {
     app.className = view === 'report' ? 'report' : '';
-    app.innerHTML = { home: homeHtml, about: aboutHtml, report: reportHtml }[view]();
+    app.innerHTML = { home: homeHtml, about: aboutHtml, report: reportHtml, server: devices.html }[view]();
     return;
   }
   const fields = TYPES[form.type].steps[form.step].fields;
@@ -218,7 +226,7 @@ function toast(message, undo) {
   if (undo) box.querySelector('button').onclick = () => { box.remove(); undo(); };
   app.append(box);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => box.remove(), 6000);
+  toastTimer = setTimeout(() => { box.remove(); showFresh(); }, 6000);
 }
 
 // ---- Actions ----
@@ -242,7 +250,8 @@ async function write(work) {
   busy = true;
   try {
     await work();
-    entries = await store.loadEntries();
+    if (SERVER) sync.sync();
+    entries = await loadKnown();
     return true;
   } catch (error) {
     console.error(error);
@@ -273,6 +282,11 @@ async function remove(list, message) {
 const actions = {
   about() { view = 'about'; render(); },
   report() { view = 'report'; reportSource = ownEntries().length ? 'own' : 'demo'; render(); },
+  server() {
+    view = 'server';
+    devices.open({ redraw: () => { if (view === 'server') redraw(); }, toast });
+    render();
+  },
   createReport,
   home: goHome,
   save,
@@ -311,6 +325,7 @@ app.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
   const data = button.dataset;
+  if (data.server) return devices.act(data.server, data.id);
   if (data.action) actions[data.action]();
   else if (data.language) { setLanguage(+data.language); render(); }
   else if (data.layout) { report.layout = data.layout; reportChanged(); }
@@ -339,7 +354,13 @@ app.addEventListener('click', (event) => {
   else if ('average' in data) { form.durationTouched = false; render(); }
 });
 
+app.addEventListener('submit', (event) => {
+  event.preventDefault();
+  devices.submit(event.target);
+});
+
 app.addEventListener('input', (event) => {
+  if (view === 'server') return devices.typed(event.target);
   const id = event.target.dataset.note;
   if (!id) return;
   form.values[id] = event.target.value;
@@ -348,11 +369,37 @@ app.addEventListener('input', (event) => {
 
 setInterval(() => { if (view === 'form' && form.at == null) widgets.paintClock(form); }, 1000);
 
+// Draws the screen again without losing the place, for changes that nobody tapped for.
+function redraw() {
+  const toastBox = document.querySelector('#toast');
+  const top = app.querySelector('main')?.scrollTop;
+  const { id } = document.activeElement;
+  render();
+  app.querySelector('main').scrollTop = top;
+  if (id) document.getElementById(id)?.focus({ preventScroll: true });
+  if (toastBox) app.append(toastBox);
+}
+
+async function showFresh() {
+  const fresh = await loadKnown().catch(() => null);
+  if (!fresh) return;
+  entries = fresh;
+  if (view === 'home') redraw();
+}
+
+function serverChanged(newEntries) {
+  if (newEntries) return showFresh();
+  if (view === 'home') redraw();
+  if (view === 'server') {
+    app.querySelector('#sync').textContent = devices.statusLine();
+    devices.stateChanged();
+  }
+}
+
 // Coming back to the app: "today" may have changed, or another tab may have added entries.
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden || view !== 'home') return;
-  const fresh = await store.loadEntries().catch(() => null);
-  if (fresh && view === 'home' && !document.querySelector('#toast')) { entries = fresh; render(); }
+  showFresh();
 });
 
 // Keep the buttons above the iPhone keyboard.
@@ -392,7 +439,7 @@ async function startWorker() {
 // ---- Start ----
 
 try {
-  entries = await store.loadEntries();
+  entries = await loadKnown();
 } catch (error) {
   console.error(error);
 }
@@ -402,3 +449,4 @@ if (started && TYPES[draft.type]?.steps[draft.step]) openForm(draft);
 else render();
 navigator.storage?.persist?.().catch(() => {});
 startWorker().catch(console.error);
+if (SERVER) sync.start(serverChanged).catch(console.error);

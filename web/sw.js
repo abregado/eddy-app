@@ -8,14 +8,17 @@ const FILES = [
   './styles.css',
   './manifest.webmanifest',
   './js/app.js',
+  './js/config.js',
   './js/demo.js',
   './js/describe.js',
+  './js/devices.js',
   './js/events.js',
   './js/icons.js',
   './js/pdf.js',
   './js/report.js',
   './js/stats.js',
   './js/store.js',
+  './js/sync.js',
   './js/text.js',
   './js/widgets.js',
   './icons/icon-180.png',
@@ -52,7 +55,8 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   event.respondWith(answer(request));
 });
 

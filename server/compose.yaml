@@ -1,0 +1,24 @@
+# For Container Manager on a Synology NAS, or any other server with Docker.
+#
+# To update, change the version number after "eddy-app:" and build the project again.
+# There is no "latest" on purpose: the version only ever changes when you change it here.
+services:
+  eddy:
+    image: ghcr.io/abregado/eddy-app:0.1.0
+    container_name: eddy
+    restart: unless-stopped
+    ports:
+      # Only the NAS itself can reach this port. The phones go through its reverse proxy, which adds HTTPS.
+      - "127.0.0.1:8480:8080"
+    volumes:
+      # All data and backups are in this folder on the NAS, outside the container.
+      - /volume1/docker/eddy:/data
+    environment:
+      TZ: Europe/Berlin
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    # Only for the first moment, to become the owner of the data folder.
+    cap_add: [CHOWN, DAC_OVERRIDE, SETUID, SETGID]
+    mem_limit: 256m
