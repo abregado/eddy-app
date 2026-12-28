@@ -39,8 +39,9 @@ async function attempt(work) {
 
 const card = (title, body) => `<section class="card"><h2>${title}</h2>${body}</section>`;
 
+const JOIN_TEXT = { none: 'connectText', unknown: 'unknownText', locked: 'lockedCodeText' };
 const joinHtml = () => card(text(state.status === 'none' ? 'connectTitle' : 'connectAgain'), `
-  <p>${text(state.status === 'none' ? 'connectText' : 'unknownText')}</p>
+  <p>${text(JOIN_TEXT[state.status])}</p>
   <form data-form="join">
     <label class="l" for="address">${text('address')}</label>
     <input id="address" name="address" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" value="${escape(screen.address ?? (state.url || location.origin))}">
@@ -49,7 +50,7 @@ const joinHtml = () => card(text(state.status === 'none' ? 'connectTitle' : 'con
     ${screen.needsCode || screen.wantsCode ? `
       <label class="l" for="code">${text('code')}</label>
       <input id="code" name="code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ABCD-EFGH" value="${escape(screen.code ?? '')}">
-      <p class="small">${text('codeHint')}</p>` : ''}
+      <p class="small">${text('codeHint')}${screen.needsCode ? ` ${text('codeFirst')}` : ''}</p>` : ''}
     <button class="main" data-submit="join">${text('connect')}</button>
     ${screen.needsCode || screen.wantsCode ? '' : `<button type="button" class="link" data-server="code">${text('haveCode')}</button>`}
   </form>`);
@@ -58,6 +59,11 @@ const pendingHtml = () => card(text('pendingTitle'), `
   <p>${text('pendingText')}</p>
   <p class="number">${escape(state.device?.number)}</p>
   <button class="plain" data-server="forget">${text('cancel')}</button>`);
+
+// The code also helps when every allowed device is gone and only this one is left.
+const lockedHtml = () => card(text('lockedTitle'), `
+  <p>${text('lockedText')}</p>
+  <button class="link" data-server="code">${text('haveCode')}</button>`);
 
 function deviceHtml(device) {
   const own = device.id === state.device?.id;
@@ -80,7 +86,7 @@ function connectedHtml() {
   const backup = info?.backup;
   return `
   ${state.refused ? card(text('refusedTitle'), `<p>${fill('refusedText', state.refused)}</p>`) : ''}
-  ${card(text('devices'), info ? `<ul class="devices">${info.devices.map(deviceHtml).join('')}</ul>` : `<p>${text(state.online === false ? 'offlineText' : 'loading')}</p>`)}
+  ${card(text('devices'), info ? `<ul class="devices">${info.devices.map(deviceHtml).join('')}</ul>${info.devices.some((device) => device.status === 'pending') ? `<p class="small">${text('allowHint')}</p>` : ''}` : `<p>${text(state.online === false ? 'offlineText' : 'loading')}</p>`)}
   ${info ? card(text('backups'), `
     ${info.backupFailed ? `<p class="warn">${text('backupFailed')}</p>` : ''}
     <p>${backup ? fill('lastBackup', when(backup.at)) : text('noBackup')}</p>
@@ -97,7 +103,7 @@ function connectedHtml() {
 
 export const html = () => `
   <div class="top"><h1>${text('serverTitle')}</h1><p class="small" id="sync">${statusLine()}</p></div>
-  <main>${state.status === 'locked' ? card(text('lockedTitle'), `<p>${text('lockedText')}</p>`)
+  <main>${state.status === 'locked' && !screen.wantsCode ? lockedHtml()
     : state.status === 'pending' ? pendingHtml() : state.status === 'approved' ? connectedHtml() : joinHtml()}</main>
   <div class="foot"><button class="back" data-action="home">${text('back')}</button></div>`;
 
@@ -178,4 +184,6 @@ const stateIcon = () => {
   if (state.unsent && state.sending) return '<i class="spin"></i>';
   return icon(state.online !== false && !state.unsent ? 'cloud' : 'cloudOff');
 };
+// The first start: a clear way to the screen for connecting.
+export const connectCard = () => card(text('connectTitle'), `<p>${text('connectWhy')}</p><button class="main" data-action="server">${text('connect')}</button>`);
 export const homeButton = () => `<button class="state" data-action="server">${stateIcon()}<span id="sync">${statusLine()}</span></button>`;

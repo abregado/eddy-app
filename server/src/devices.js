@@ -25,7 +25,7 @@ export function createDevices(db, dir) {
 
   const approved = () => db.prepare("SELECT count(*) AS n FROM devices WHERE status = 'approved'").get().n;
 
-  // The first device needs a code that only someone with access to the NAS can read.
+  // The first device needs a code that only someone with access to the NAS can read. So does the first one after a restore.
   // Later, a file or folder called "new-setup-code" asks for another one, for when every phone is gone.
   const wish = path.join(dir, 'new-setup-code');
   if (fs.existsSync(wish)) {

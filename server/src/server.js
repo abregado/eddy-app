@@ -26,8 +26,19 @@ async function readJson(request) {
   return body;
 }
 
+// Puts versions in order. Test versions such as 0.3.0-beta.1 come before their release 0.3.0.
+function isNewer(a, b) {
+  const [x, y] = [a, b].map((version) => {
+    const [numbers, beta] = version.split('-beta.');
+    return [...numbers.split('.').map(Number), beta ? Number(beta) : Infinity];
+  });
+  const at = x.findIndex((n, i) => n !== y[i]);
+  return at >= 0 && x[at] > y[at];
+}
+
 // The newest release, asked for only when someone taps the button. Nothing is ever installed from here.
-async function newestRelease(repository) {
+// GitHub leaves out test versions, because they are marked as pre-releases.
+async function newestRelease(repository, appVersion) {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository ?? '')) throw new Refusal(503, 'norepo');
   let answer;
   try {
@@ -41,7 +52,9 @@ async function newestRelease(repository) {
   if (answer.status === 404) throw new Refusal(503, 'norepo');
   if (!answer.ok) throw new Refusal(502, 'offline');
   const { tag_name: tag } = await answer.json();
-  return { newest: String(tag).replace(/^v/, ''), page: `https://github.com/${repository}/releases/latest` };
+  const newest = String(tag).replace(/^v/, '');
+  // A test version is newer than the last release. The app must not offer the way back as an update.
+  return { newest: isNewer(newest, appVersion) ? newest : appVersion, page: `https://github.com/${repository}/releases/latest` };
 }
 
 export function startServer({ dir, webDir, appVersion, repository, port = 8080, host, nightlyHour = 3, migrations }) {
@@ -94,7 +107,7 @@ export function startServer({ dir, webDir, appVersion, repository, port = 8080, 
       backupError = null;
       return { backup: listBackups(dir).find((b) => b.kind === 'manual') };
     }],
-    ['GET', '/api/newest', true, () => newestRelease(repository)],
+    ['GET', '/api/newest', true, () => newestRelease(repository, appVersion)],
   ];
 
   async function api(request, pathname) {

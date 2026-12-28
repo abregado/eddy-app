@@ -2,6 +2,7 @@
 //
 // Rules, because real people's data goes through these:
 // - Never edit or remove a migration that was released. Add a new one at the end.
+//   Between test versions it may still change, but then their data has to be restored from before. See README.md.
 // - A migration only gets a copy of the data. The original is swapped out after all checks passed.
 // - Never drop entries, devices or history. The checks in database.js stop the update if any go missing.
 

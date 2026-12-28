@@ -142,6 +142,35 @@ test('a device is told to start over after a restore', async (t) => {
   assert.equal(answer.epoch, (await sync(a)).epoch);
 });
 
+test('after a restore the setup code lets the first device in, and entries that were not sent yet arrive', async (t) => {
+  const { dir, ask, server, start, a, b, sync } = await withTwo(t);
+  const known = await sync(a, [entry(1)]);
+  const { backup } = await ask('backup', { token: a.token, body: {} });
+  await sync(a, [entry(2)], known.cursor, known.epoch); // on the phone, but not in the backup
+  await server.stop();
+  fs.copyFileSync(path.join(dir, 'backups', backup.name), path.join(dir, 'restore', 'b.db'));
+  const again = await start();
+  t.after(() => again.stop());
+  const askAgain = client(again.port);
+  const syncAgain = (token, entries = [], epoch = null) => askAgain('sync', { token, body: { epoch, cursor: 0, entries } });
+
+  for (const { token } of [a, b]) {
+    // "unknown" makes every released app keep its entries and offer to connect again. "me" is what it asks from then on.
+    assert.deepEqual(await syncAgain(token, [entry(3)], known.epoch), { status: 401, error: 'unknown' });
+    assert.deepEqual(await askAgain('me', { token }), { status: 401, error: 'unknown' });
+  }
+  assert.equal((await askAgain('status')).needsCode, true);
+  assert.equal((await askAgain('join', { body: { name: 'B' } })).error, 'code', 'nobody can even ask before the first one is in');
+
+  const first = await askAgain('join', { body: { name: 'A', code: setupCode(dir) } });
+  assert.equal(first.device.status, 'approved');
+  await syncAgain(first.token, [entry(1), entry(2), entry(3)]);
+  const second = await askAgain('join', { body: { name: 'B' } });
+  assert.equal(second.device.status, 'pending');
+  await askAgain('devices/allow', { token: first.token, body: { id: second.device.id } });
+  assert.deepEqual((await syncAgain(second.token, [entry(4)])).entries, [1, 2, 3, 4].map((n) => entry(n)));
+});
+
 test('bad requests are refused without harm', async (t) => {
   const { ask, a } = await withTwo(t);
   for (const raw of ['{', '[]', '"x"', 'null']) assert.equal((await ask('sync', { token: a.token, raw })).status, 400);

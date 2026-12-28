@@ -1,12 +1,13 @@
 {
   "name": "eddy-server",
-  "version": "0.2.0",
+  "version": "0.3.0-beta.1",
   "private": true,
   "type": "module",
   "engines": { "node": ">=26" },
   "scripts": {
     "start": "node src/main.js",
     "test": "node --test test/*.test.js",
-    "sample": "node test/make-sample.js"
+    "sample": "node test/make-sample.js",
+    "manual": "node ../manual/build.js"
   }
 }

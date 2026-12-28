@@ -7,6 +7,7 @@
 //   check     yes or no
 //   duration  minutes and seconds, stored as seconds. averageBy: the field whose value picks the average
 //   note      free text
+// required: the last step can only be saved once this field is filled in
 // Texts are [German, English].
 
 const option = (value, icon, de, en) => ({ value, icon, name: [de, en] });
@@ -99,6 +100,23 @@ export const TYPES = {
       },
     ],
   },
+
+  note: {
+    icon: 'note',
+    name: ['Notiz', 'Note'],
+    steps: [
+      {
+        title: ['Wann war das?', 'When was it?'],
+        short: ['Uhrzeit', 'Time'],
+        fields: [{ kind: 'time' }],
+      },
+      {
+        title: ['Notiz', 'Note'],
+        short: ['Notiz', 'Note'],
+        fields: [{ kind: 'note', id: 'note', required: true }],
+      },
+    ],
+  },
 };
 
 // Invented entries for trying the app out. [type, hours ago, values, German note, English note]
@@ -106,6 +124,7 @@ export const EXAMPLES = [
   ['toilet', 2.2, { method: 'toilet', stool: 3 }],
   ['seizure', 9, { size: 'small', state: 'asleep', duration: 95 }, 'Kurz nach dem Einschlafen', 'Shortly after falling asleep'],
   ['toilet', 11, { method: 'catheter', diaper: true, urine: 2, position: 'wet' }],
+  ['note', 26, {}, 'Neues Medikament begonnen, am Abend etwas unruhig', 'Started the new medication, a little restless in the evening'],
   ['seizure', 30, { size: 'big', state: 'awake', duration: 160 }],
   ['seizure', 74, { size: 'small', state: 'awake', duration: 75 }],
   ['seizure', 148, { size: 'big', state: 'asleep', duration: 130 }],

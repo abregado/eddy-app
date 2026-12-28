@@ -1,4 +1,5 @@
-// Writes the sample of this version into test/releases. Run it once for every release: npm run sample
+// Writes the sample of this version into test/releases. Run it for every release: npm run sample
+// Its test versions share it. Until the release, replace it whenever the database changes: npm run sample -- --replace
 // Never change a sample after its version was released.
 //   <version>.sql   the database as this version leaves it
 //   <version>.json  what an app of this version sends
@@ -25,6 +26,7 @@ await ask('devices/lock', { token: mum.token, body: { id: lost.device.id } });
 await ask('join', { body: { name: 'Neues Handy' } });
 
 const entries = Array.from({ length: 40 }, (_, n) => (n % 2 ? entry(n) : entry(n, { type: 'toilet', values: { method: 'catheter', diaper: true, urine: 2, urineNote: '', stool: 5, position: 'wet' } })));
+for (const n of [4, 14]) entries[n] = entry(n, { type: 'note', values: { note: `Notiz ${n}\nzweite Zeile` }, import: 1760000000000 }); // as from a spreadsheet
 entries[3].deletedAt = entries[3].updatedAt;
 const request = { epoch: null, cursor: 0, entries };
 const first = await ask('sync', { token: mum.token, body: request });

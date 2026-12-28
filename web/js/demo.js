@@ -11,6 +11,12 @@ const SEIZURE_NOTES = [
   ['Beim Frühstück, Blick ging nach links', 'At breakfast, eyes turned to the left'],
 ];
 
+const NOTES = [
+  ['Neues Medikament begonnen', 'Started the new medication'],
+  ['Erkältung, wenig gegessen', 'Has a cold, ate little'],
+  ['Ausflug, sehr guter Tag', 'Day trip, a very good day'],
+];
+
 export function demoEntries(now) {
   let seed = 20250;
   const random = () => { // mulberry32
@@ -50,6 +56,7 @@ export function demoEntries(now) {
       if (hour === 7) values.position = chance(0.3) ? 'wet' : 'dry';
       add('toilet', hour, values);
     }
+    if (i % 19 === 5) add('note', 15, { note: pick(NOTES[Math.floor(i / 19) % NOTES.length]) });
   }
   return entries.sort((a, b) => b.at - a.at);
 }

@@ -1,6 +1,7 @@
 // Entries live in IndexedDB on this device.
 //
-// An entry: { id, type, at, values, createdAt, updatedAt, deletedAt, example }
+// An entry: { id, type, at, values, createdAt, updatedAt, deletedAt, example, import }
+// import: when it came from a spreadsheet, so that a whole import can be taken back
 // Deleting only sets deletedAt, so that sync can pass deletions on to other devices.
 //
 // Three stores: entries, outbox (ids that the server has not confirmed yet) and meta (the server connection).
@@ -45,9 +46,10 @@ async function run(mode, work) {
 
 const then = (request, next) => { request.onsuccess = () => next(request.result); };
 
+// Every entry on this device, the latest first. Deleted ones are included and have deletedAt.
 export async function loadEntries() {
   const all = await run('readonly', ({ entries }, give) => then(entries.getAll(), give));
-  return all.filter((entry) => !entry.deletedAt).sort((a, b) => b.at - a.at);
+  return all.sort((a, b) => b.at - a.at);
 }
 
 export function putEntries(list) {

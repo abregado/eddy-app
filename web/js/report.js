@@ -4,7 +4,7 @@ import { createPdf, textWidth, wrap, WIDTH, HEIGHT } from './pdf.js';
 import { analyse, mean, monthStart, TREND_MONTHS, LINK_WEEKS } from './stats.js';
 import { describe } from './describe.js';
 import { TYPES } from './events.js';
-import { text, pick, fill, getLanguage, formatDate, formatDuration, formatNumber, formatTime } from './text.js';
+import { text, pick, fill, getLanguage, formatDate, formatDuration, formatNumber, timeOf } from './text.js';
 
 const LEFT = 48;
 const RIGHT = WIDTH - 48;
@@ -19,7 +19,7 @@ const decimal = (value) => (value == null ? '–' : formatNumber(value, { minimu
 const percent = (value, options) => (value == null ? '–' : formatNumber(value, { style: 'percent', maximumFractionDigits: 0, ...options }));
 const against = (value, average) => (value == null || !average ? '–' : percent(value / average - 1, { signDisplay: 'exceptZero' }));
 
-// options: { layout: 'list' | 'calendar', seizure, toilet, notes, table, charts, trend, link, showMonths, meanMonths }
+// options: { layout: 'list' | 'calendar', seizure, toilet, note, notes, table, charts, trend, link, showMonths, meanMonths }
 // Returns the PDF file as bytes.
 export function buildReport(entries, options, { now, demo }) {
   const pdf = createPdf(text('reportTitle'), ['de-DE', 'en-GB'][getLanguage()]);
@@ -312,8 +312,9 @@ export function buildReport(entries, options, { now, demo }) {
     let month;
     for (const entry of wanted) {
       const cells = [
-        formatDate(entry.at, { weekday: 'short', day: 'numeric', month: 'short' }), formatTime(entry.at), pick(TYPES[entry.type].name),
-        words(entry, ['one', 'check', 'duration']).join(', ') || '–', ...(options.notes ? [words(entry, ['note']).join('\n')] : []),
+        formatDate(entry.at, { weekday: 'short', day: 'numeric', month: 'short' }), timeOf(entry), pick(TYPES[entry.type].name),
+        entry.type === 'note' && !options.notes ? words(entry, ['note']).join('\n') : words(entry, ['one', 'check', 'duration']).join(', ') || (entry.type === 'note' ? '' : '–'),
+        ...(options.notes ? [words(entry, ['note']).join('\n')] : []),
       ].map((cell, i) => wrap(cell, columns[i][1] - 6, 8.5));
       const lines = Math.max(...cells.map((c) => c.length));
       if (monthStart(entry.at) !== month) {
@@ -359,22 +360,23 @@ export function buildReport(entries, options, { now, demo }) {
       const today = own.filter((e) => new Date(e.at).getDate() === day);
       const seizures = today.filter((e) => e.type === 'seizure');
       const toilet = today.filter((e) => e.type === 'toilet');
+      const separate = today.filter((e) => e.type === 'note').length;
       pdf.box(x, top, cell, height);
       pdf.text(x + 4, top + 11, String(day), { size: 9, bold: true });
-      const fits = Math.floor((height - 14 - (toilet.length ? 11 : 0)) / 9.5);
+      const fits = Math.floor((height - 14 - (toilet.length || separate ? 11 : 0)) / 9.5);
       const shown = seizures.length > fits ? seizures.slice(0, fits - 1) : seizures;
       shown.forEach((e, i) => {
         const line = top + 21 + i * 9.5;
         const { size, state, duration } = e.values;
         if (size) pdf.circle(x + 6.5, line - 2.6, 2.3, { fill: size === 'big' });
-        pdf.text(x + 11, line, [formatTime(e.at), duration ? length(duration) : '–', state ? initial(states.find((o) => o.value === state)) : ''].join(' '), { size: SMALL });
+        pdf.text(x + 11, line, [timeOf(e), duration ? length(duration) : '–', state ? initial(states.find((o) => o.value === state)) : ''].join(' '), { size: SMALL });
       });
       if (shown.length < seizures.length) pdf.text(x + 11, top + 21 + shown.length * 9.5, fill('more', seizures.length - shown.length), { size: SMALL });
-      if (toilet.length) {
+      if (toilet.length || separate) {
         const letters = text('toiletLetters');
         const counts = [
           toilet.filter((e) => e.values.method === 'toilet').length, toilet.filter((e) => e.values.method === 'catheter').length,
-          toilet.filter((e) => e.values.stool).length, toilet.filter((e) => !e.values.method).length,
+          toilet.filter((e) => e.values.stool).length, toilet.filter((e) => !e.values.method).length, separate,
         ];
         pdf.text(x + 4, top + height - 4, counts.map((c, i) => (c ? `${letters[i]} ${c}` : '')).filter(Boolean).join('  '), { size: 7 });
       }
@@ -393,11 +395,12 @@ export function buildReport(entries, options, { now, demo }) {
       pdf.text(next + 6, y, `${small}   ${fill('calendarKey', ...states.map((o) => `${initial(o)} = ${pick(o.name)}`))}`, { size: SMALL });
     }
     if (options.toilet) paragraph(text('toiletKey'), { size: SMALL });
-    const noted = options.notes ? own.map((e) => [e, words(e, ['note'])]).filter(([, notes]) => notes.length) : [];
+    if (options.note) paragraph(text('noteKey'), { size: SMALL });
+    const noted = own.filter((e) => options.notes || e.type === 'note').map((e) => [e, words(e, ['note'])]).filter(([, notes]) => notes.length);
     if (noted.length) {
       y += 6;
       paragraph(text('notes'), { bold: true, size: 9 });
-      for (const [e, notes] of noted) paragraph(`${formatDate(e.at, { day: 'numeric', month: 'short' })} ${formatTime(e.at)}: ${notes.join(' / ')}`, { size: 8 });
+      for (const [e, notes] of noted) paragraph(`${formatDate(e.at, { day: 'numeric', month: 'short' })} ${timeOf(e)}: ${notes.join(' / ')}`, { size: 8 });
     }
   }
 
@@ -415,7 +418,7 @@ export function buildReport(entries, options, { now, demo }) {
   if (options.charts) barCharts();
   if (options.trend) trends();
   if (options.link) link();
-  if (options.seizure || options.toilet) (options.layout === 'list' ? list : calendar)();
+  if (options.seizure || options.toilet || options.note) (options.layout === 'list' ? list : calendar)();
 
   for (let i = 0; i < pdf.pageCount; i++) {
     pdf.goToPage(i);

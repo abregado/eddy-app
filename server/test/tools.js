@@ -6,7 +6,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { MIGRATIONS } from '../src/migrations.js';
 
 export const here = (name) => fileURLToPath(new URL(name, import.meta.url));
-export const { version } = JSON.parse(fs.readFileSync(here('../package.json')));
+// Test versions such as 0.3.0-beta.1 share the sample of the release they lead to.
+export const version = JSON.parse(fs.readFileSync(here('../package.json'))).version.replace(/-beta\.\d+$/, '');
 export const webDir = here('../../web');
 export const newFolder = () => fs.mkdtempSync(path.join(os.tmpdir(), 'eddy-test-'));
 

@@ -1,10 +1,13 @@
 import { TYPES, EXAMPLES } from './events.js';
 import { icon } from './icons.js';
-import { text, pick, escape, getLanguage, setLanguage, formatDuration, formatTime, formatDay } from './text.js';
+import { text, fill, pick, escape, getLanguage, setLanguage, formatDuration, formatTime, formatDay, timeOf } from './text.js';
 import { allFields, describe } from './describe.js';
 import { demoEntries } from './demo.js';
 import { buildReport } from './report.js';
 import { SERVER } from './config.js';
+import { statisticsHtml, startCharts } from './statistics.js';
+import * as exchange from './exchange.js';
+import { fitsSheet, readSheet, writeSheet } from './sheet.js';
 import * as devices from './devices.js';
 import { startPull } from './pull.js';
 import * as sync from './sync.js';
@@ -15,7 +18,8 @@ const app = document.querySelector('#app');
 const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 let entries = [];
-let view = 'home'; // 'home', 'about', 'report', 'server' or 'form'
+let deleted = []; // everything that was deleted, the latest first
+let view = 'home'; // 'home', 'deleted', 'stats', 'about', 'sheet', 'report', 'server' or 'form'
 let form = null; // { type, step, at, values, original, durationTouched }
 let waitingWorker = null;
 let registration = null; // of the service worker
@@ -23,7 +27,13 @@ let busy = false;
 
 const isExample = (entry) => entry.example;
 // Entries of a type that only a newer version of the app knows are kept, but not shown.
-const loadKnown = async () => (await store.loadEntries()).filter((entry) => TYPES[entry.type]);
+async function load() {
+  const all = (await store.loadEntries()).filter((entry) => TYPES[entry.type]);
+  entries = all.filter((entry) => !entry.deletedAt);
+  deleted = all.filter((entry) => entry.deletedAt).sort((a, b) => b.deletedAt - a.deletedAt);
+}
+const KEEP_DELETED = 36e5; // how long a deleted entry can be brought back
+const recentlyDeleted = () => deleted.filter((entry) => entry.deletedAt > Date.now() - KEEP_DELETED);
 // Examples would mix with the real entries, and deleting everything would do so on every device.
 const shared = () => SERVER && sync.state.status !== 'none';
 
@@ -122,27 +132,103 @@ const installCard = () => `
     <ol>${text('installSteps').map((step) => `<li>${step}</li>`).join('')}</ol>
   </section>`;
 
-const examplesButton = () => shared() && !entries.some(isExample) ? '' : entries.some(isExample)
+// Made-up entries belong in the demo only. Before 0.3.0 they could be loaded everywhere, so they can still be removed.
+const examplesButton = () => entries.some(isExample)
   ? `<button class="plain" data-action="removeExamples">${text('removeExamples')}</button>`
-  : `<button class="plain" data-action="addExamples">${text('addExamples')}</button>`;
+  : SERVER ? '' : `<button class="plain" data-action="addExamples">${text('addExamples')}</button>`;
+
+// ---- The list, with its filter ----
+
+const NO_FILTER = { open: false, words: '', type: '', days: 0 };
+const PAGE = 200; // a long list would make the phone slow
+let filter = { ...NO_FILTER };
+let most = PAGE;
+function resetFilter(open = false) {
+  filter = { ...NO_FILTER, open };
+  most = PAGE;
+}
+
+function filtered() {
+  const words = filter.words.toLowerCase().split(/\s+/).filter(Boolean);
+  const from = filter.days ? new Date().setHours(0, 0, 0, 0) - (filter.days - 1) * 864e5 : -Infinity;
+  return entries.filter((entry) => {
+    if (filter.type && entry.type !== filter.type) return false;
+    if (entry.at < from) return false;
+    if (!words.length) return true;
+    const notes = describe(entry).filter((part) => part.kind === 'note').map((part) => part.text.toLowerCase()).join('\n');
+    return words.every((word) => notes.includes(word));
+  });
+}
+
+function filterHtml() {
+  const button = (key, value, name) => `<button data-filter="${key}" data-value="${value}" aria-pressed="${String(filter[key]) === String(value)}">${name}</button>`;
+  return `
+  <div class="filter">
+    <input id="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="${text('searchNotes')}" aria-label="${text('searchNotes')}" value="${escape(filter.words)}">
+    <div class="seg" role="group" aria-label="${text('include')}">${button('type', '', text('all'))}${Object.entries(TYPES).map(([type, t]) => button('type', type, pick(t.name))).join('')}</div>
+    <div class="seg" role="group" aria-label="${text('period')}">${button('days', 0, text('all'))}${button('days', 1, text('today'))}${[7, 30].map((n) => button('days', n, fill('days', n))).join('')}</div>
+  </div>`;
+}
+
+function listHtml() {
+  const list = filtered();
+  const rows = list.slice(0, most).map((entry) => `
+    <li class="${entry.type}"><button data-edit="${entry.id}">${icon(TYPES[entry.type].icon)}<span>
+      <b>${pick(TYPES[entry.type].name)}, ${formatDay(entry.at)} ${timeOf(entry)}${entry.example ? ` <i class="tag">${text('example')}</i>` : ''}</b>
+      <span>${escape(summary(entry))}</span></span></button></li>`).join('');
+  return `
+    ${filter.open ? `<p class="small" role="status">${fill('found', list.length, entries.length)}</p>` : ''}
+    ${rows ? `<ul class="log">${rows}</ul>` : `<p>${text('noneFound')}</p>`}
+    ${list.length > most ? `<button class="plain" data-action="showMore">${text('showMore')}</button>` : ''}`;
+}
 
 function homeHtml() {
-  const rows = entries.map((entry) => `
-    <li class="${entry.type}"><button data-edit="${entry.id}">${icon(TYPES[entry.type].icon)}<span>
-      <b>${pick(TYPES[entry.type].name)}, ${formatDay(entry.at)} ${formatTime(entry.at)}${entry.example ? ` <i class="tag">${text('example')}</i>` : ''}</b>
-      <span>${escape(summary(entry))}</span></span></button></li>`).join('');
+  const unconnected = SERVER && sync.state.status === 'none';
+  const install = !entries.length && !installed ? installCard() : '';
+  // Safari on an iPhone, not installed yet. The installed app starts from zero, so connecting comes after that.
+  const installFirst = navigator.standalone === false;
+  const gone = recentlyDeleted().length;
   return `
   <div class="top">
     <div class="row"><h1>Eddy</h1><div class="row">${languageSwitch()}<button class="round" data-action="about" aria-label="${text('about')}">${icon('menu')}</button></div></div>
-    ${SERVER ? devices.homeButton() : `<p class="small">${text('local')}</p>`}
+    ${unconnected ? '' : SERVER ? devices.homeButton() : `<p class="small">${text('local')}</p>`}
   </div>
   <main>
     ${waitingWorker ? `<div class="notice"><span>${text('update')}</span><button data-action="update">${text('load')}</button></div>` : ''}
     ${SERVER ? devices.banner() : ''}
-    <div class="row"><h2>${text('recent')}</h2><button class="plain withicon" data-action="report">${icon('report')}${text('report')}</button></div>
-    ${rows ? `<ul class="log">${rows}</ul>` : `<p>${text('empty')}</p>${examplesButton()}${installed ? '' : installCard()}`}
+    ${installFirst ? install : ''}${unconnected ? devices.connectCard() : ''}
+    <div class="tools"><button class="plain withicon" data-action="stats">${icon('chart')}${text('statisticsShort')}</button><button class="plain withicon" data-action="report">${icon('report')}${text('report')}</button></div>
+    ${gone ? `<button class="plain withicon" data-action="deleted">${icon('bin')}${text('recentlyDeleted')} (${gone})</button>` : ''}
+    <div class="row"><h2>${text('recent')}</h2>${entries.length ? `<button class="round" data-action="filter" aria-pressed="${filter.open}" aria-label="${text('filter')}" title="${text('filter')}">${icon('search')}</button>` : ''}</div>
+    ${entries.length ? `${filter.open ? filterHtml() : ''}<div id="list">${listHtml()}</div>` : `<p>${text('empty')}</p>${examplesButton()}${installFirst ? '' : install}`}
   </main>
   <div class="foot">${Object.entries(TYPES).map(([type, t]) => `<button class="new ${type}" data-new="${type}">${icon(t.icon)}${pick(t.name)}</button>`).join('')}</div>`;
+}
+
+function deletedHtml() {
+  const list = recentlyDeleted();
+  return `
+  <div class="top"><h1>${text('recentlyDeleted')}</h1><p class="small">${text('deletedHint')}</p></div>
+  <main>
+    ${list.length ? `<ul class="log still">${list.map((entry) => `
+      <li class="${entry.type}">${icon(TYPES[entry.type].icon)}<span><b>${pick(TYPES[entry.type].name)}, ${formatDay(entry.at)} ${timeOf(entry)}</b>
+        <span>${escape(summary(entry))}</span><small>${fill('deletedAt', formatTime(entry.deletedAt))}</small></span>
+        <button class="plain" data-back="${entry.id}">${text('bringBack')}</button></li>`).join('')}</ul>` : `<p>${text('deletedNone')}</p>`}
+    ${list.length > 1 ? `<button class="plain" data-action="bringAllBack">${text('bringAllBack')}</button>` : ''}
+  </main>
+  <div class="foot"><button class="back" data-action="home">${text('back')}</button></div>`;
+}
+
+let statsMonths = 6;
+function statsHtml() {
+  const now = Date.now();
+  return `
+  <div class="top"><h1>${text('statistics')}</h1></div>
+  <main>
+    <div class="seg" role="group" aria-label="${text('period')}">${[3, 6, 12].map((n) => `<button data-months="${n}" aria-pressed="${statsMonths === n}">${fill('monthsBack', n)}</button>`).join('')}</div>
+    ${!SERVER && !entries.length ? `<p class="small">${text('sourceDemo')}: ${text('sourceNone')}</p>${statisticsHtml(demoEntries(now), statsMonths, now)}` : statisticsHtml(entries, statsMonths, now)}
+  </main>
+  <div class="foot"><button class="back" data-action="home">${text('back')}</button></div>`;
 }
 
 const aboutHtml = () => `
@@ -153,6 +239,7 @@ const aboutHtml = () => `
       ${examplesButton()}
       ${entries.length && !shared() ? `<button class="plain" data-action="clearAll">${text('clearAll')}</button>` : ''}
     </section>
+    <section class="card"><h2>${text('sheet')}</h2><p>${text('sheetText')}</p><button class="plain" data-action="sheet">${text('sheetOpen')}</button></section>
   </main>
   <div class="foot"><button class="back" data-action="home">${text('back')}</button></div>`;
 
@@ -161,18 +248,20 @@ const aboutHtml = () => `
 const REPORT = 'eddy-report';
 const LIMITS = { showMonths: [1, 12], meanMonths: [1, 24] };
 const report = {
-  layout: 'list', seizure: true, toilet: false, notes: true,
+  layout: 'list', seizure: true, toilet: false, note: true, notes: true,
   table: true, charts: true, trend: true, link: true,
   showMonths: 3, meanMonths: 6,
 };
 try {
-  Object.assign(report, JSON.parse(localStorage.getItem(REPORT)));
+  const saved = JSON.parse(localStorage.getItem(REPORT));
+  Object.assign(report, saved);
+  if (saved && !('note' in saved)) report.note = report.notes; // whoever left out notes before does not want these either
 } catch {
   // Unreadable settings: keep the ones above.
 }
 let reportSource = null; // 'own' or 'demo'
 const ownEntries = () => entries.filter((entry) => !isExample(entry));
-const reportHasContent = () => ['seizure', 'toilet', 'table', 'charts', 'trend', 'link'].some((key) => report[key]);
+const reportHasContent = () => (reportSource === 'demo' || ownEntries().length > 0) && ['seizure', 'toilet', 'note', 'table', 'charts', 'trend', 'link'].some((key) => report[key]);
 
 function reportHtml() {
   const check = (key, name) => `
@@ -192,17 +281,18 @@ function reportHtml() {
   <main>
     <div class="grid c2">${layout('list', text('layoutList'))}${layout('calendar', text('layoutCalendar'))}</div>
     <h2>${text('include')}</h2>
-    ${Object.entries(TYPES).map(([type, t]) => check(type, pick(t.name))).join('')}
-    ${check('notes', `${text('notes')}<small>${text('notesHint')}</small>`)}
+    ${Object.entries(TYPES).map(([type, t]) => check(type, type === 'note' ? text('separateNotes') : pick(t.name))).join('')}
+    ${check('notes', `${text('entryNotes')}<small>${text('notesHint')}</small>`)}
     ${stepper('showMonths')}
     <h2>${text('statistics')}</h2>
     ${['table', 'charts', 'trend', 'link'].map((key) => check(key, text('parts')[key])).join('')}
     ${stepper('meanMonths')}
-    <h2>${text('source')}</h2>
-    <div class="seg">${source('demo', text('sourceDemo'))}${source('own', text('sourceOwn'), noOwn)}</div>
+    ${SERVER ? '' : `<h2>${text('source')}</h2>
+    <div class="seg">${source('demo', text('sourceDemo'))}${source('own', text('sourceOwn'), noOwn)}</div>`}
     ${noOwn ? `<p class="small">${text('sourceNone')}</p>` : ''}
+    ${saveOpensShare && canShare() ? `<p class="small">${text('shareOnly')}</p>` : ''}
   </main>
-  <div class="foot"><button class="back" data-action="home">${text('back')}</button><button class="next" data-action="createReport" ${reportHasContent() ? '' : 'disabled'}>${text('create')}</button></div>`;
+  <div class="foot"><button class="back" data-action="home">${text('back')}</button>${fileButtons('createReport', 'next', !reportHasContent())}</div>`;
 }
 
 // Draws the report screen again without losing the place.
@@ -215,24 +305,19 @@ function reportChanged() {
   if (same) app.querySelector(same)?.focus({ preventScroll: true });
 }
 
-async function createReport() {
-  const now = Date.now();
-  const demo = reportSource === 'demo';
-  let file;
-  try {
-    const bytes = buildReport(demo ? demoEntries(now) : ownEntries(), report, { now, demo });
-    const d = new Date(now);
-    const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-    file = new File([bytes], `${text('fileName')}-${day}.pdf`, { type: 'application/pdf' });
-  } catch (error) {
-    console.error(error);
-    return toast(text('reportFailed'));
-  }
-  // On a phone the share sheet has printing, mail and saving. An installed iPhone app has no downloads.
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+// ---- Handing out files ----
+
+// Not every browser can share files. A PDF stands for all of them here, because a CSV file is allowed wherever that is.
+const canShare = () => !!navigator.canShare?.({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] });
+// An app on the iPhone's Home Screen has no downloads. Its share menu has "Save to Files".
+const saveOpensShare = navigator.standalone === true;
+const fileButtons = (action, style, disabled) => ['save', ...(canShare() ? ['share'] : [])]
+  .map((how) => `<button class="${style}" data-action="${action}" data-how="${how}" ${disabled ? 'disabled' : ''}>${text(how)}</button>`).join('');
+
+async function handOut(file, how) {
+  if (how === 'share' || (saveOpensShare && canShare())) {
     try {
-      await navigator.share({ files: [file] });
-      return;
+      return await navigator.share({ files: [file] });
     } catch (error) {
       if (error.name === 'AbortError') return; // closed without choosing
       console.error(error);
@@ -243,7 +328,78 @@ async function createReport() {
   link.download = file.name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  toast(fill('fileSaved', file.name));
 }
+
+function dated(name, now) {
+  const d = new Date(now);
+  return `${name}-${[d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-')}`;
+}
+
+async function createReport(button) {
+  const now = Date.now();
+  const demo = reportSource === 'demo';
+  let file;
+  try {
+    const bytes = buildReport(demo ? demoEntries(now) : ownEntries(), report, { now, demo });
+    file = new File([bytes], `${dated(text('fileName'), now)}.pdf`, { type: 'application/pdf' });
+  } catch (error) {
+    console.error(error);
+    return toast(text('reportFailed'));
+  }
+  await handOut(file, button.dataset.how);
+}
+
+// ---- Spreadsheet ----
+
+let sheet = null; // { read, options } while a preview is showing, or { error }
+
+const sheetHtml = () => (sheet?.read
+  ? exchange.previewHtml(sheet.read, [...entries, ...deleted], sheet.options)
+  : exchange.startHtml(entries, sheet?.error, fileButtons('exportSheet', 'plain')));
+
+function openSheet(next = null) {
+  sheet = next;
+  view = 'sheet';
+  render();
+}
+
+function chooseSheet() {
+  document.querySelector('#sheet-input')?.remove();
+  const input = document.createElement('input');
+  Object.assign(input, { type: 'file', id: 'sheet-input', accept: '.csv,.tsv,.txt,text/csv,text/plain', hidden: true });
+  input.onchange = async () => {
+    const [file] = input.files;
+    input.remove();
+    if (!file) return;
+    let read;
+    try {
+      read = readSheet(new Uint8Array(await file.arrayBuffer()), Date.now());
+    } catch (error) {
+      console.error(error);
+      read = { error: 'read' };
+    }
+    if (view === 'sheet') openSheet(read.error ? read : { read, options: { noTime: false, similar: false, deleted: false } });
+  };
+  document.body.append(input); // Safari forgets inputs that are not in the page
+  input.click();
+}
+
+async function importSheet() {
+  const now = Date.now();
+  let list;
+  const done = await write(async () => {
+    await load(); // something may have arrived while the preview was showing
+    list = exchange.plan(sheet.read, [...entries, ...deleted], sheet.options).chosen.map(({ entry }) => ({ ...entry, createdAt: now, import: now }));
+    await store.putEntries(list);
+  });
+  if (!done) return;
+  resetFilter();
+  goHome();
+  toast(fill('imported', list.length), undoWith(() => store.removeEntries(list)));
+}
+
+const exportSheet = (button) => handOut(new File([writeSheet(entries, getLanguage() === 0)], `${dated(text('sheetFile'), Date.now())}.csv`, { type: 'text/csv' }), button.dataset.how);
 
 function formHtml() {
   const type = TYPES[form.type];
@@ -258,6 +414,7 @@ function formHtml() {
   <div class="foot"><button class="back" data-action="back">${text(form.step ? 'back' : 'cancel')}</button><button class="next" data-action="next"></button></div>`;
 }
 
+const SCREENS = { home: homeHtml, deleted: deletedHtml, stats: statsHtml, about: aboutHtml, sheet: sheetHtml, report: reportHtml, server: devices.html };
 let drawn = {}; // the screen that is showing, and its HTML
 
 function render() {
@@ -266,8 +423,8 @@ function render() {
   drawn = { view };
   document.documentElement.lang = ['de', 'en'][getLanguage()];
   if (view !== 'form') {
-    app.className = view === 'report' ? 'report' : '';
-    drawn.html = { home: homeHtml, about: aboutHtml, report: reportHtml, server: devices.html }[view]();
+    app.className = ['report', 'stats', 'sheet'].includes(view) ? 'report' : '';
+    drawn.html = SCREENS[view]();
     app.innerHTML = drawn.html;
     showWaiting();
     return;
@@ -289,7 +446,9 @@ function changed() {
   const { steps } = TYPES[form.type];
   const filled = steps[form.step].fields.some((f) => f.kind === 'time' || f.kind === 'duration' || form.values[f.id]);
   const last = form.step === steps.length - 1;
-  app.querySelector('.next').textContent = text(last ? 'save' : filled ? 'next' : 'skip');
+  const button = app.querySelector('.next');
+  button.textContent = text(last ? 'save' : filled ? 'next' : 'skip');
+  button.disabled = steps[form.step].fields.some((f) => f.required && !String(form.values[f.id] ?? '').trim());
 }
 
 let toastTimer;
@@ -315,6 +474,7 @@ function openForm(next) {
 
 function goHome() {
   form = null;
+  sheet = null;
   view = 'home';
   store.clearDraft();
   render();
@@ -327,7 +487,7 @@ async function write(work) {
   try {
     await work();
     if (SERVER) sync.sync();
-    entries = await loadKnown();
+    await load();
     return true;
   } catch (error) {
     console.error(error);
@@ -338,12 +498,22 @@ async function write(work) {
   }
 }
 
+// A deleted entry is stored again without the mark that it is deleted.
+async function bringBack(list) {
+  if (!list.length || !(await write(() => store.putEntries(list.map(({ deletedAt, ...entry }) => entry))))) return;
+  if (recentlyDeleted().length) render();
+  else goHome();
+  toast(text('broughtBack'));
+}
+
 const undoWith = (work) => async () => { if (await write(work)) render(); };
 
 async function save() {
   const { type, at, values, original } = form;
-  const entry = { id: store.newId(), createdAt: Date.now(), ...original, type, at, values };
+  const entry = { id: store.newId(), createdAt: Date.now(), ...original, type, at, values: { ...values } };
+  if (original && original.at !== at) delete entry.values.timeUnknown; // from an import, and now it is known
   if (!(await write(() => store.putEntries([entry])))) return;
+  if (!original) resetFilter(); // or the new entry might be hidden
   goHome();
   toast(text('saved'), undoWith(() => (original ? store.putEntries([original]) : store.removeEntries([entry]))));
 }
@@ -357,7 +527,16 @@ async function remove(list, message) {
 
 const actions = {
   about() { view = 'about'; render(); },
-  report() { view = 'report'; reportSource = ownEntries().length ? 'own' : 'demo'; render(); },
+  report() { view = 'report'; reportSource = SERVER || ownEntries().length ? 'own' : 'demo'; render(); },
+  stats() { view = 'stats'; render(); },
+  deleted() { view = 'deleted'; render(); },
+  bringAllBack: () => bringBack(recentlyDeleted()),
+  filter() { resetFilter(!filter.open); render(); },
+  showMore() { most += PAGE; updateList(); },
+  sheet: () => openSheet(),
+  chooseSheet,
+  importSheet,
+  exportSheet,
   server() {
     view = 'server';
     devices.open({ redraw: () => { if (view === 'server') redraw(); }, toast });
@@ -406,6 +585,15 @@ app.addEventListener('click', (event) => {
   else if (data.language) { setLanguage(+data.language); render(); }
   else if (data.layout) { report.layout = data.layout; reportChanged(); }
   else if (data.toggle) { report[data.toggle] = !report[data.toggle]; reportChanged(); }
+  else if (data.filter) {
+    filter[data.filter] = data.filter === 'days' ? +data.value : data.value;
+    most = PAGE;
+    button.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === button));
+    updateList();
+  } else if (data.months) { statsMonths = +data.months; render(); }
+  else if (data.back) bringBack(deleted.filter((entry) => entry.id === data.back));
+  else if (data.sheet) { sheet.options[data.sheet] = !sheet.options[data.sheet]; redraw(); }
+  else if (data.unimport) remove(entries.filter((entry) => String(entry.import) === data.unimport), text('removed'));
   else if (data.source) { reportSource = data.source; reportChanged(); }
   else if (data.stepper) {
     const [least, most] = LIMITS[data.stepper];
@@ -426,6 +614,7 @@ app.addEventListener('click', (event) => {
     button.setAttribute('aria-checked', form.values[data.check]);
     changed();
   } else if (data.earlier) { widgets.moveTime(form, -data.earlier); changed(); }
+  else if ('picture' in data) widgets.choosePicture(form, changed);
   else if ('now' in data) { widgets.setTime(form, null); changed(); }
   else if ('average' in data) { form.durationTouched = false; render(); }
 });
@@ -437,6 +626,11 @@ app.addEventListener('submit', (event) => {
 
 app.addEventListener('input', (event) => {
   if (view === 'server') return devices.typed(event.target);
+  if (event.target.id === 'search') {
+    filter.words = event.target.value;
+    most = PAGE;
+    return updateList();
+  }
   const id = event.target.dataset.note;
   if (!id) return;
   form.values[id] = event.target.value;
@@ -445,9 +639,22 @@ app.addEventListener('input', (event) => {
 
 setInterval(() => { if (view === 'form' && form.at == null) widgets.paintClock(form); }, 1000);
 
+// Only the list, so that the search field keeps its keyboard and a word that is being dictated.
+function updateList() {
+  app.querySelector('#list').innerHTML = listHtml();
+  drawn.html = null;
+}
+
+// The screens that show entries, and so change when entries arrive.
+const LIVE = ['home', 'deleted', 'stats'];
+
 // Draws the screen again without losing the place, for changes that nobody tapped for.
 function redraw() {
-  if (view === 'home' && drawn.view === view && drawn.html === homeHtml()) return;
+  if (LIVE.includes(view) && drawn.view === view && drawn.html === SCREENS[view]()) return;
+  if (document.activeElement.id === 'search') {
+    if (entries.length) updateList();
+    return;
+  }
   if (held) {
     redrawAfter = true;
     return;
@@ -462,11 +669,17 @@ function redraw() {
 }
 
 async function showFresh() {
-  const fresh = await loadKnown().catch(() => null);
-  if (!fresh) return;
-  entries = fresh;
-  if (view === 'home') redraw();
+  try {
+    await load();
+  } catch {
+    return;
+  }
+  if (LIVE.includes(view)) redraw();
 }
+// What was deleted leaves its list after a while, also when nothing else happens.
+setInterval(() => { if (!document.hidden && LIVE.includes(view)) redraw(); }, 30000);
+app.addEventListener('focusout', (event) => { if (event.target.id === 'search') setTimeout(() => { if (view === 'home') redraw(); }, 300); });
+startCharts(app);
 
 function serverChanged(newEntries) {
   if (newEntries) return showFresh();
@@ -479,7 +692,7 @@ function serverChanged(newEntries) {
 
 // Coming back to the app: "today" may have changed, or another tab may have added entries.
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden || view !== 'home') return;
+  if (document.hidden || !LIVE.includes(view)) return;
   showFresh();
 });
 
@@ -520,7 +733,7 @@ async function startWorker() {
 // ---- Start ----
 
 try {
-  entries = await loadKnown();
+  await load();
 } catch (error) {
   console.error(error);
 }

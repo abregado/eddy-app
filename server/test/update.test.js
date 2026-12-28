@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { DatabaseSync } from 'node:sqlite';
-import { listBackups, makeBackup, openDatabase, pruneBackups } from '../src/database.js';
+import { getMeta, listBackups, makeBackup, openDatabase, pruneBackups } from '../src/database.js';
 import { MIGRATIONS } from '../src/migrations.js';
 import { startServer } from '../src/server.js';
 import { client, FUTURE, here, layout, load, newFolder, setupCode, version, webDir } from './tools.js';
@@ -170,7 +170,7 @@ test('damaged data is not opened, and a backup brings it back', () => {
   const [backup] = backupsOf(dir, 'manual');
   fs.copyFileSync(backup, path.join(dir, 'restore', 'any name.db'));
   open(dir).close();
-  assert.deepEqual(rows(main(dir)), good);
+  assert.deepEqual(rows(main(dir)), { ...good, devices: good.devices.filter((d) => d.status === 'locked') });
   assert.deepEqual(fs.readdirSync(path.join(dir, 'restore')), ['any name.db.restored']);
 });
 
@@ -184,18 +184,50 @@ test('a missing database is not silently replaced by an empty one', () => {
   assert.ok(!fs.existsSync(main(dir)));
 });
 
-test('restoring keeps a phone locked out and starts a new epoch', () => {
+// Restores a backup in which every device was allowed, after `change` was made to the current database.
+function restoreAfter(change) {
   const dir = sample(version);
   const first = open(dir);
+  first.db.exec("UPDATE devices SET status = 'approved'");
   makeBackup(first.db, dir, 'manual');
-  first.db.exec("UPDATE devices SET status = 'locked'");
-  const epoch = first.db.prepare("SELECT value FROM meta WHERE key = 'epoch'").get().value;
+  change(first.db, dir);
+  const epoch = getMeta(first.db, 'epoch');
   first.close();
   fs.copyFileSync(backupsOf(dir, 'manual')[0], path.join(dir, 'restore', 'b.db'));
+  return { dir, epoch };
+}
+
+test('after a restore no device has access, and locked ones stay locked', () => {
+  const { dir, epoch } = restoreAfter((db) => db.exec("UPDATE devices SET status = 'locked' WHERE name = 'Altes iPad'"));
   const second = open(dir);
-  assert.equal(second.db.prepare("SELECT count(*) AS n FROM devices WHERE status != 'locked'").get().n, 0);
-  assert.notEqual(second.db.prepare("SELECT value FROM meta WHERE key = 'epoch'").get().value, epoch);
+  assert.deepEqual(second.db.prepare('SELECT name, status FROM devices').all().map((d) => ({ ...d })), [{ name: 'Altes iPad', status: 'locked' }]);
+  assert.notEqual(getMeta(second.db, 'epoch'), epoch);
   second.close();
+});
+
+test('no device from the backup has access when the current database is gone or damaged', () => {
+  for (const harm of [(file) => fs.rmSync(file), (file) => fs.writeFileSync(file, 'x'.repeat(5000))]) {
+    const { dir } = restoreAfter(() => {});
+    harm(main(dir));
+    open(dir).close();
+    assert.deepEqual(rows(main(dir)).devices, []);
+    assert.equal(rows(main(dir)).entries.length, 40);
+  }
+});
+
+test('a lock that is only in the backup survives, unless the device was allowed again', () => {
+  const dir = sample(version); // "Altes iPad" is locked in the sample
+  const first = open(dir);
+  makeBackup(first.db, dir, 'manual');
+  first.close();
+  const [backup] = backupsOf(dir, 'manual');
+  const restore = () => { fs.copyFileSync(backup, path.join(dir, 'restore', 'b.db')); open(dir).close(); return rows(main(dir)).devices.map((d) => d.status); };
+  fs.rmSync(main(dir));
+  assert.deepEqual(restore(), ['locked']);
+  const again = open(dir);
+  again.db.exec("UPDATE devices SET status = 'approved'");
+  again.close();
+  assert.deepEqual(restore(), []);
 });
 
 test('a wrong file in the restore folder changes nothing', () => {

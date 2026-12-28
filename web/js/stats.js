@@ -110,3 +110,24 @@ export function analyse(entries, months, now) {
     link, correlation: correlate(link),
   };
 }
+
+// What the statistics screen shows: every month since the logging began, up to `months` full ones and the current one.
+// The means count full months only, like in the report. Until there is one, the length is the mean of everything.
+export function overview(entries, months, now) {
+  const { full, count, length } = analyse(entries, months, now);
+  const seizures = entries.filter((e) => e.type === 'seizure' && e.at <= now);
+  const first = entries.length ? Math.min(...entries.map((e) => e.at)) : now;
+  const rows = [];
+  for (let i = -months; i <= 0; i++) {
+    const start = monthStart(now, i);
+    if (monthStart(start, 1) > first) rows.push(full.find((row) => row.start === start) ?? monthRow(seizures, start, true));
+  }
+  const shown = seizures.filter((e) => e.at >= rows[0].start);
+  const timed = shown.filter((e) => !e.values.timeUnknown);
+  const hours = Array(24).fill(0);
+  for (const e of timed) hours[new Date(e.at).getHours()]++;
+  return {
+    rows, count, length: full.length ? length : spread(rows.flatMap((row) => row.lengths)),
+    hours, untimed: shown.length - timed.length, onlyPartial: !full.length,
+  };
+}

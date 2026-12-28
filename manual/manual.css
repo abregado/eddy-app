@@ -1,0 +1,120 @@
+/* The look of the web manual. The colours are the ones of the app in web/styles.css. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #000);
+  --ink: light-dark(#111, #f5f5f7);
+  --soft: light-dark(#f0f0f3, #1f1f22);
+  --dim: light-dark(#5c5c63, #a5a5ad);
+  --line: light-dark(#d9d9de, #38383c);
+  --accent: light-dark(#3f37c9, #aaa5ff);
+  --bar: 56px;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: calc(var(--bar) + env(safe-area-inset-top) + 16px); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", Roboto, sans-serif;
+  overflow-wrap: break-word;
+}
+a { color: var(--accent); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* The bar at the top */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--bar);
+  padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+header a { display: flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 16px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+header .home { gap: 8px; margin-right: auto; padding-left: 4px; color: var(--ink); font-size: 18px; font-weight: 700; }
+header .home img { border-radius: 8px; }
+
+@media (max-width: 379px) {
+  header { gap: 0; }
+  header a { padding: 0 6px; font-size: 15px; }
+  header .home { font-size: 0; gap: 0; }
+}
+
+/* Phone first: everything below each other */
+main { max-width: 760px; margin: 0 auto; padding: 24px max(20px, env(safe-area-inset-right)) 80px max(20px, env(safe-area-inset-left)); }
+h1, h2, h3 { line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
+h1 { margin: 0 0 16px; font-size: 32px; }
+h2 { margin: 56px 0 16px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 26px; }
+h3 { margin: 36px 0 12px; font-size: 20px; }
+p, ol, ul { margin: 0 0 16px; }
+ol, ul { padding-left: 28px; }
+li { margin-bottom: 8px; }
+li > :is(ol, ul, p) { margin: 8px 0; }
+li::marker { color: var(--dim); font-variant-numeric: tabular-nums; }
+
+nav { margin: 24px 0; padding: 16px 20px; background: var(--soft); border-radius: 16px; }
+nav h2 { margin: 0 0 4px; padding: 0; border: 0; font-size: 18px; }
+nav ol { margin: 0; }
+nav li { margin: 0; }
+nav a { display: block; padding: 8px 0; text-decoration: none; }
+
+code { padding: 2px 5px; background: var(--soft); border-radius: 6px; font: 0.88em/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.code { position: relative; margin: 16px 0; background: var(--soft); border-radius: 12px; }
+.code pre { margin: 0; padding: 16px; overflow-x: auto; }
+.code code { padding: 0; background: none; font-size: 14px; overflow-wrap: normal; }
+.code button { display: block; width: 100%; min-height: 44px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--accent); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+
+.table { margin: 16px 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+th, td { min-width: 80px; padding: 10px 9px; text-align: left; vertical-align: top; -webkit-hyphens: auto; hyphens: auto; }
+td code { padding: 2px 3px; font-size: 12px; overflow-wrap: break-word; -webkit-hyphens: manual; hyphens: manual; } /* a hyphen would look like a part of the name */
+th { background: var(--soft); }
+td { border-top: 1px solid var(--line); }
+
+.pictures { display: flex; flex-wrap: wrap; gap: 16px; margin: 20px 0; }
+.picture { display: block; max-width: 100%; }
+.picture img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+
+/* The start page */
+.choose main { display: grid; justify-items: center; gap: 12px; padding-top: 15vh; }
+.choose img { border-radius: 18px; }
+.choose main a { width: min(100%, 320px); padding: 16px; background: var(--soft); border-radius: 16px; font-weight: 600; text-align: center; text-decoration: none; }
+
+/* Desktop: the chapters stay beside the text */
+@media (min-width: 1000px) {
+  header { padding-inline: 24px; gap: 12px; }
+  header .to-contents { display: none; }
+  body:not(.choose) main { display: grid; grid-template-columns: 280px minmax(0, 760px); justify-content: center; column-gap: 56px; max-width: none; padding-top: 40px; }
+  .intro, article { grid-column: 2; }
+  nav { grid-column: 1; grid-row: 1 / span 2; position: sticky; top: calc(var(--bar) + 24px); align-self: start; max-height: calc(100vh - var(--bar) - 48px); margin: 0; padding: 12px; overflow-y: auto; background: none; }
+  nav h2 { padding: 0 12px; }
+  nav ol { padding: 0; list-style: none; counter-reset: chapter; }
+  nav a { padding: 7px 12px; border-radius: 10px; color: var(--ink); font-size: 16px; line-height: 1.35; }
+  nav li { counter-increment: chapter; }
+  nav a::before { content: counter(chapter) ". "; color: var(--dim); }
+  nav a:hover { color: var(--accent); }
+  nav a[aria-current="true"] { background: var(--soft); color: var(--accent); font-weight: 600; }
+  h1 { font-size: 40px; }
+  h2 { font-size: 30px; }
+  td code { padding: 2px 5px; font-size: 13px; }
+  th, td { padding-inline: 14px; -webkit-hyphens: manual; hyphens: manual; }
+  .code button { position: absolute; top: 6px; right: 6px; width: auto; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+}
+
+@media (min-width: 1000px) and (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+@media print {
+  :root { color-scheme: light; }
+  body { font-size: 11pt; }
+  header, .code button { display: none; }
+  main { display: block !important; max-width: none; padding: 0; }
+  nav { position: static; max-height: none; }
+  h2, h3 { break-after: avoid; }
+  .picture, .code, tr { break-inside: avoid; }
+  .picture img { max-height: 16cm; width: auto; }
+  .code pre { white-space: pre-wrap; }
+}

@@ -265,7 +265,7 @@ function restoreIfAsked(at, dir, appVersion, migrations, step) {
     try {
       // A new epoch tells every phone to send all it has, so entries made after the backup come back by themselves.
       setMeta(restored, 'epoch', randomUUID());
-      if (fs.existsSync(at.database)) keepAccess(at.database, restored, migrations);
+      closeAccess(at.database, restored, migrations);
     } finally {
       restored.close();
     }
@@ -290,25 +290,32 @@ function restoreIfAsked(at, dir, appVersion, migrations, step) {
   return true;
 }
 
-// Who may connect is taken from the current database, or a phone that was locked out would get in again.
-function keepAccess(file, restored, migrations) {
+// After a restore no device has access. The first one needs the setup code, which only someone who can open the NAS can read.
+// The backup may be older than a lock, so its list must never let anyone in.
+// Devices that are known to be locked out stay on the list as locked, so that they cannot simply ask again.
+function closeAccess(file, restored, migrations) {
+  const current = fs.existsSync(file) ? currentDevices(file, migrations) : [];
+  restored.exec('BEGIN');
+  restored.exec("DELETE FROM devices WHERE status != 'locked'");
+  for (const row of current) {
+    restored.prepare('DELETE FROM devices WHERE id = ?').run(row.id); // the current database knows better than the backup
+    if (row.status !== 'locked') continue;
+    const names = Object.keys(row);
+    restored.prepare(`INSERT INTO devices (${names}) VALUES (${names.map(() => '?')})`).run(...Object.values(row));
+  }
+  restored.exec('COMMIT');
+}
+
+function currentDevices(file, migrations) {
   let current;
   try {
     current = connect(file);
     check(current);
-    if (version(current) !== migrations.length) return;
-    const rows = current.prepare('SELECT * FROM devices').all();
-    if (!rows.length) return;
-    restored.exec('BEGIN');
-    restored.exec('DELETE FROM devices');
-    for (const row of rows) {
-      const names = Object.keys(row);
-      restored.prepare(`INSERT INTO devices (${names}) VALUES (${names.map(() => '?')})`).run(...Object.values(row));
-    }
-    restored.exec('COMMIT');
+    if (version(current) !== migrations.length) throw new Error('it has another layout');
+    return current.prepare('SELECT * FROM devices').all();
   } catch (error) {
-    if (restored.isTransaction) restored.exec('ROLLBACK');
-    console.warn(`The device list comes from the backup, because the current one cannot be read: ${error.message}`);
+    console.warn(`Which devices are locked out comes from the backup only, because the current list cannot be used: ${error.message}`);
+    return [];
   } finally {
     current?.close();
   }

@@ -13,10 +13,14 @@ const FILES = [
   './js/describe.js',
   './js/devices.js',
   './js/events.js',
+  './js/exchange.js',
   './js/icons.js',
   './js/pdf.js',
+  './js/picture.js',
   './js/pull.js',
   './js/report.js',
+  './js/sheet.js',
+  './js/statistics.js',
   './js/stats.js',
   './js/store.js',
   './js/sync.js',
@@ -28,15 +32,29 @@ const FILES = [
   './icons/maskable-512.png',
 ];
 
+// The web manual is not kept on the phone. `npm run manual publish` lists its files here for the publish workflow.
+// <manual> do not edit
+// </manual>
+
 // The path is part of the name: all sites of one GitHub user share the same cache storage.
 const PREFIX = 'eddy:' + new URL(self.registration.scope).pathname + ':';
 const CACHE = PREFIX + VERSION;
+const MANUAL = new URL('./manual/', self.registration.scope).href;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await cache.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })));
+      // Versions before 0.3.0 answer the manual's address with the app, which stays blank there. If only the manual
+      // is open, take over at once. If the app is open too, wait for the user as always.
+      const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if (open.length && open.every(isManual)) await self.skipWaiting();
+    })()
   );
 });
+
+const isManual = (client) => client.url.startsWith(MANUAL);
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
@@ -44,7 +62,9 @@ self.addEventListener('activate', (event) => {
       for (const key of await caches.keys()) {
         if (key.startsWith(PREFIX) && key !== CACHE) await caches.delete(key);
       }
+      const blank = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(isManual);
       await self.clients.claim();
+      for (const client of blank) client.navigate(client.url).catch(() => {});
     })()
   );
 });
@@ -57,7 +77,7 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/') || url.href.startsWith(MANUAL)) return;
   event.respondWith(answer(request));
 });
 

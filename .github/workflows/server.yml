@@ -1,4 +1,6 @@
-# Tests the server on every push. A tag such as v0.1.0 also publishes the container.
+# Tests the server on every push. A tag also publishes the container:
+# - v0.3.0 is a release. "Check for updates" in the app offers it.
+# - v0.3.0-beta.1 is a test version. GitHub marks it as a pre-release, so the app never offers it.
 # Nothing is published unless data from every earlier release survives the update.
 name: Server
 
@@ -18,6 +20,8 @@ jobs:
     permissions:
       contents: read
       packages: read
+    outputs:
+      last: ${{ steps.last.outputs.last }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,11 +35,18 @@ jobs:
         working-directory: server
         run: npm test
 
+      # Test versions do not count, and neither does a tag on this very commit, which may not be published yet.
+      - name: Find the last release
+        id: last
+        run: |
+          last=$(git tag --list 'v*' --no-contains HEAD --sort=-v:refname | grep -Ex 'v[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)
+          echo "The last release is ${last:-(none)}"
+          echo "last=$last" >> "$GITHUB_OUTPUT"
+
       - name: Check that samples of released versions were not changed
         run: |
-          for tag in $(git tag --list 'v*'); do
+          for tag in $(git tag --list 'v*' | grep -Ex 'v[0-9]+\.[0-9]+\.[0-9]+' || true); do
             version=${tag#v}
-            [ "$tag" = "$GITHUB_REF_NAME" ] && continue
             git diff --exit-code "$tag" -- "server/test/releases/$version.sql" "server/test/releases/$version.json" \
               || { echo "::error::The sample of $version was changed after its release"; exit 1; }
           done
@@ -46,9 +57,9 @@ jobs:
       - name: Update from the container of the last release
         env:
           GH_TOKEN: ${{ github.token }}
+          last: ${{ steps.last.outputs.last }}
         run: |
           repo=${GITHUB_REPOSITORY,,}
-          last=$(git tag --list 'v*' --sort=-v:refname | grep -vx "$GITHUB_REF_NAME" | head -n 1 || true)
           if [ -n "$last" ]; then
             echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
             docker pull "ghcr.io/$repo:${last#v}"
@@ -71,6 +82,7 @@ jobs:
         run: |
           version=$(node -p "require('./server/package.json').version")
           [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::The tag is $GITHUB_REF_NAME, but server/package.json says $version"; exit 1; }
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]] || { echo "::error::$version should look like 0.3.0, or 0.3.0-beta.1 for a test version"; exit 1; }
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
 
@@ -83,9 +95,12 @@ jobs:
 
       - name: Check that this version was not published before
         run: |
-          if docker buildx imagetools inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
-            echo "::error::$IMAGE:$VERSION exists already. Raise the version instead."; exit 1
-          fi
+          # The second one is the release that a test version leads to. After it, there are no more test versions of it.
+          for version in "$VERSION" "${VERSION%-beta.*}"; do
+            if docker buildx imagetools inspect "$IMAGE:$version" >/dev/null 2>&1; then
+              echo "::error::$IMAGE:$version exists already. Raise the version instead."; exit 1
+            fi
+          done
 
       - uses: docker/build-push-action@v7
         with:
@@ -99,7 +114,16 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+          LAST: ${{ needs.test.outputs.last }}
         run: |
-          sed "s#ghcr.io/[^/]*/eddy-app:[0-9.]*#$IMAGE:$VERSION#" server/compose.yaml > compose.yaml
-          grep -q "$IMAGE:$VERSION" compose.yaml
-          gh release create "$GITHUB_REF_NAME" compose.yaml --title "Eddy $VERSION" --generate-notes
+          sed "s#ghcr.io/[^/]*/eddy-app:[^[:space:]]*#$IMAGE:$VERSION#" server/compose.yaml > compose.yaml
+          grep -qxF "    image: $IMAGE:$VERSION" compose.yaml
+          title="Eddy $VERSION"
+          options=(--generate-notes)
+          # List every change since the last release, not only those since the last test version.
+          if [ -n "$LAST" ]; then options+=(--notes-start-tag "$LAST"); fi
+          if [[ $VERSION == *-beta.* ]]; then
+            title="$title (test version)"
+            options+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" compose.yaml --title "$title" "${options[@]}"
