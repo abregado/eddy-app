@@ -257,20 +257,26 @@ Hier ist kein Code nötig. Ein Handy, das schon verbunden ist, erlaubt das neue.
 
 Einen Computer verbindet ihr genauso, in seinem Browser.
 
-### Was die Zeile unter dem Titel bedeutet
+### Was die Anzeige ganz oben bedeutet
 
-| Zeile | Bedeutung |
+| Neben „Eddy“ | Bedeutung |
 | --- | --- |
 | Alles übertragen | Alle Einträge sind auf dem NAS. |
 | Wird übertragen … | Einträge werden gerade gesendet. |
 | Noch nicht übertragen: 3 | Drei Einträge sind nur auf diesem Handy. Sie werden gesendet, sobald das NAS erreichbar und Eddy geöffnet ist. |
-| Server nicht erreichbar, alles gespeichert | Es gibt keine Verbindung zum NAS. Ihr könnt weiter eintragen. |
+| Server nicht erreichbar | Es gibt keine Verbindung zum NAS. Ihr könnt weiter eintragen. |
 | Wartet auf Freigabe | Ein anderes Handy muss dieses noch erlauben. |
 | Dieses Gerät hat keinen Zugriff mehr | Es wurde gesperrt, oder eine Sicherung wurde wiederhergestellt. Dann müsst ihr es [neu verbinden](#die-handys-neu-verbinden). |
 
-Ein Tipp auf die Zeile öffnet die Seite **Geräte und Server**. Um neue Einträge sofort zu holen, zieht ihr die Startseite nach unten, bis „Aktualisieren“ erscheint.
+Um neue Einträge sofort zu holen, zieht ihr die Startseite nach unten, bis „Aktualisieren“ erscheint.
 
 **Löscht Eddy nicht von einem Handy, solange dort „Noch nicht übertragen“ steht.** Diese Einträge wären verloren.
+
+### Die Einstellungen von Eddy
+
+Tippt oben rechts auf der Startseite auf das Zahnrad. Es öffnet die **Einstellungen**. Dort findet ihr die Statistik, den PDF-Bericht, die Sprache, die Geräte, die Sicherung, die Version, die Adresse des Servers sowie den Import und Export von Tabellen.
+
+<img src="images/de-17-config.png" width="260" alt="Die Einstellungen mit Statistik, Bericht, Sprache und Geräten">
 
 ## 7. Eddy benutzen
 
@@ -313,13 +319,13 @@ Tippt auf die Lupe neben **Letzte Einträge**. Ihr könnt in den Notizen suchen 
 
 ### Statistik
 
-**Statistik** auf der Startseite zeigt die Anfälle pro Monat, ihre mittlere Dauer und die Tageszeit. Tippt auf einen Balken für Einzelheiten. Die Mittelwerte zählen nur volle Monate.
+**Einstellungen > Statistik** zeigt die Anfälle pro Monat, ihre mittlere Dauer und die Tageszeit. Tippt auf einen Balken für Einzelheiten. Die Mittelwerte zählen nur volle Monate.
 
 <img src="images/de-14-search.png" width="260" alt="Suche in den Notizen"> <img src="images/de-15-statistics.png" width="260" alt="Statistik mit einem Balkendiagramm der Anfälle pro Monat">
 
 ### PDF-Bericht
 
-1. Tippt auf der Startseite auf **Bericht (PDF)**.
+1. Tippt auf **Einstellungen > Bericht (PDF)**.
 2. Wählt Liste oder Kalender, die Arten von Einträgen, den Zeitraum und die Statistik.
 3. Tippt auf **Speichern** oder **Teilen**. In der installierten App auf dem iPhone öffnen beide das Teilen-Menü. Zum Speichern wählt ihr dort **In Dateien sichern**.
 
@@ -327,10 +333,10 @@ Name, Geburtsdatum und andere persönliche Angaben bleiben leer, damit ihr sie v
 
 ### Eine Tabelle importieren und exportieren
 
-Eddy kann Anfälle und Notizen aus einer Tabelle übernehmen, zum Beispiel aus Numbers. Die Tabelle braucht eine Kopfzeile mit diesen Spalten: `Date`, `Time`, `Dauer`, `Anfallsart` und `Symptome/Besonderheiten/Bemerkungen`. Eine Zeile, in der nur Datum, Uhrzeit und Bemerkungen stehen, wird zu einer Notiz.
+Eddy kann Anfälle und Notizen aus einer Tabelle übernehmen, zum Beispiel aus Numbers. Die Tabelle braucht eine Kopfzeile mit diesen Spalten: `Datum`, `Uhrzeit`, `Dauer`, `Anfallsart` und `Symptome/Besonderheiten/Bemerkungen`. Eine Zeile, in der nur Datum, Uhrzeit und Bemerkungen stehen, wird zu einer Notiz. Eine Zeile mit der Anfallsart `Aura` wird zu einem Anfall mit „Aura“ in der Notiz, ohne Angabe von groß oder klein.
 
 1. Exportiert die Tabelle in Numbers als **CSV**.
-2. Tippt in Eddy oben rechts auf der Startseite auf das **i**. Tippt dann unter **Tabelle (Numbers)** auf **Import und Export**.
+2. Öffnet in Eddy die **Einstellungen** und tippt unter **Daten** auf **Import und Export**.
 3. Tippt auf **CSV-Datei auswählen**. Eddy zeigt eine Vorschau. Es ist noch nichts gespeichert.
 4. Prüft Daten und Einträge in der Vorschau und tippt unten auf **übernehmen**.
 
@@ -339,7 +345,7 @@ Eddy kann Anfälle und Notizen aus einer Tabelle übernehmen, zum Beispiel aus N
 - **Dieselbe Datei noch einmal zu importieren** legt nichts doppelt an. Ihr könnt die Tabelle also weiter benutzen und später wieder importieren.
 - **Zeilen ohne Uhrzeit** werden nur übernommen, wenn ihr **Ohne Uhrzeit** ankreuzt. Sie erscheinen dann um 0:00 Uhr.
 - **Nicht lesbare Zeilen** listet Eddy mit ihrer Nummer auf. Korrigiert sie in der Tabelle und wählt die Datei noch einmal aus.
-- **Um einen Import rückgängig zu machen**, öffnet ihr **Import und Export** und tippt auf **Diese Einträge löschen**. Eine Wiederherstellung kann das nicht.
+- **Um einen Import rückgängig zu machen**, öffnet ihr **Einstellungen > Import und Export** und tippt auf **Diese Einträge löschen**. Eine Wiederherstellung kann das nicht.
 
 Unter **Als Tabelle speichern** könnt ihr alle Anfälle und Notizen exportieren. Toiletteneinträge sind nicht dabei, deshalb ersetzt das keine [Sicherung](#9-sicherung).
 
@@ -374,7 +380,7 @@ Wenn eine Sicherung nicht klappt, meldet Eddy das auf der Startseite der Handys.
 
 ### Jetzt sichern
 
-1. Tippt in Eddy auf die Zeile unter dem Titel.
+1. Öffnet in Eddy die **Einstellungen**.
 2. Tippt unter **Sicherung** auf **Jetzt sichern**. Unter der Taste erscheint „Gesichert“.
 
 <img src="images/de-7-backup.png" width="260" alt="Die Taste Jetzt sichern mit der Meldung Gesichert">
@@ -423,15 +429,15 @@ Nach dem Wiederherstellen hat kein Gerät mehr Zugriff. Die Sicherung könnte n�
 
 **Das erste Handy:**
 
-1. Öffnet Eddy und tippt auf die Zeile **Dieses Gerät hat keinen Zugriff mehr**.
+1. Öffnet Eddy. Tippt neben der Meldung „Dieses Gerät hat keinen Zugriff mehr“ auf **Ansehen**.
 2. Öffnet auf dem NAS die Datei `docker/eddy/setup-code.txt` und gebt den Code ein.
 3. Tippt auf **Verbinden**.
 
-<img src="images/de-9-no-access.png" width="260" alt="Startseite mit der Zeile Dieses Gerät hat keinen Zugriff mehr"> <img src="images/de-10-reconnect.png" width="260" alt="Neu verbinden mit dem Einrichtungscode">
+<img src="images/de-9-no-access.png" width="260" alt="Startseite mit der Meldung Dieses Gerät hat keinen Zugriff mehr"> <img src="images/de-10-reconnect.png" width="260" alt="Neu verbinden mit dem Einrichtungscode">
 
 **Jedes weitere Handy:**
 
-1. Tippt auf dieselbe Zeile und dann auf **Verbinden**, ohne Code. Es erscheint eine Nummer.
+1. Tippt auch hier auf **Ansehen** und dann auf **Verbinden**, ohne Code. Es erscheint eine Nummer.
 2. Tippt auf dem ersten Handy auf **Ansehen**, vergleicht die Nummern und tippt auf **Erlauben**.
 
 Wartet zum Schluss auf jedem Handy, bis „Alles übertragen“ dasteht. Dann sind auch die Einträge wieder auf dem NAS, die nach der Sicherung gemacht wurden.
@@ -445,7 +451,7 @@ Wartet zum Schluss auf jedem Handy, bis „Alles übertragen“ dasteht. Dann si
 3. Kopiert die neueste Sicherung auf dem neuen NAS nach `docker/eddy/restore`.
 4. Startet das Projekt und macht oben mit Schritt 5 weiter.
 
-Müsst ihr einen neuen Namen nehmen, ändert auf jedem Handy zuerst die Adresse unter **Geräte und Server > Adresse des Servers** und verbindet es dann neu. Installiert die App später von der neuen Adresse neu: Wartet, bis „Alles übertragen“ dasteht, und löscht dann die alte.
+Müsst ihr einen neuen Namen nehmen, ändert auf jedem Handy zuerst die Adresse in Eddy unter **Einstellungen > Adresse des Servers** und verbindet es dann neu. Installiert die App später von der neuen Adresse neu: Wartet, bis „Alles übertragen“ dasteht, und löscht dann die alte.
 
 ### Einmal ausprobieren
 
@@ -453,7 +459,7 @@ Macht eine Wiederherstellung einmal, solange alles in Ordnung ist, am besten bev
 
 ## 11. Update
 
-Eddy aktualisiert sich nie von selbst. Ihr entscheidet, wann. Tippt ab und zu unter **Geräte und Server > Version** auf **Nach Updates suchen**. Updates beheben auch Sicherheitslücken.
+Eddy aktualisiert sich nie von selbst. Ihr entscheidet, wann. Tippt in Eddy ab und zu unter **Einstellungen > Version** auf **Nach Updates suchen**. Updates beheben auch Sicherheitslücken.
 
 1. Tippt auf **Was ist neu?** und lest, was sich ändert.
 2. Tippt auf **Jetzt sichern**. Eddy macht beim Update zusätzlich eine eigene Sicherung.
@@ -470,7 +476,7 @@ Eddy aktualisiert sich nie von selbst. Ihr entscheidet, wann. Tippt ab und zu un
 
 5. Speichert, lasst das Projekt neu erstellen und startet es. Werdet ihr nicht danach gefragt, wählt oben rechts **Aktion > Erstellen**.
 6. Öffnet Eddy auf jedem Handy. Nach kurzer Zeit erscheint „Neue Version verfügbar“. Tippt auf **Laden**.
-7. Prüft die neue Nummer unter **Geräte und Server > Version** und ob eure Einträge da sind.
+7. Prüft die neue Nummer in Eddy unter **Einstellungen > Version** und ob eure Einträge da sind.
 
 <img src="images/de-6-update.png" width="260" alt="Hinweis auf eine neue Version mit der Taste Laden">
 
@@ -493,7 +499,7 @@ Eure Handys behalten alle Einträge, solange das NAS nicht erreichbar ist. Ihr k
 1. Ist das Handy im WLAN zu Hause, oder ist das VPN eingeschaltet?
 2. Läuft das Projekt `eddy` im Container Manager?
 3. Klappt der [Test des Namens](#den-namen-testen) auch mit `eddyapp.dein-name.synology.me`? Wenn nicht, fehlt dieser längere Name wahrscheinlich bei den Ausnahmen im Router.
-4. Klappt es nur auf einem iPhone in eurem WLAN nicht? Öffnet **Einstellungen > WLAN**, tippt auf das **i** neben eurem Netz und schaltet zum Testen **IP-Adressen-Tracking beschränken** aus. iCloud Privat-Relay kann bei Adressen zu Hause stören.
+4. Klappt es nur auf einem iPhone in eurem WLAN nicht? Öffnet dort **Einstellungen > WLAN**, tippt auf das **i** neben eurem Netz und schaltet zum Testen **IP-Adressen-Tracking beschränken** aus. iCloud Privat-Relay kann bei Adressen zu Hause stören.
 5. Erlaubt die Firewall des NAS (**Systemsteuerung > Sicherheit > Firewall**) Port 443 aus eurem Heimnetz?
 
 ### Die Anmeldeseite des NAS erscheint
@@ -536,8 +542,8 @@ Wenn mit den Daten etwas nicht stimmt, hält Eddy an und erklärt den Grund, sta
 
 1. Legt in `docker/eddy` einen **Ordner** mit dem Namen `new-setup-code` an.
 2. Startet das Projekt `eddy` neu.
-3. Es erscheint eine neue Datei `setup-code.txt`. Öffnet auf dem Handy **Geräte und Server**, tippt auf **Ich habe einen Einrichtungscode** und gebt den Code ein. Das geht auch mit einem gesperrten Handy.
-4. Sperrt die verlorenen Handys unter **Geräte und Server**.
+3. Es erscheint eine neue Datei `setup-code.txt`. Öffnet auf dem Handy in Eddy die **Einstellungen**, tippt auf **Ich habe einen Einrichtungscode** und gebt den Code ein. Das geht auch mit einem gesperrten Handy.
+4. Sperrt die verlorenen Handys in Eddy unter **Einstellungen > Geräte**.
 
 ### Um Hilfe bitten
 
@@ -547,7 +553,7 @@ Wenn mit den Daten etwas nicht stimmt, hält Eddy an und erklärt den Grund, sta
 
 - **Öffnet für Eddy keine Ports** und richtet dafür keine Portfreigabe zum NAS ein. Benutzt von außen das VPN.
 - **Jedes Gerät muss erlaubt werden.** Erlaubt nur ein Gerät, das ihr in der Hand habt und bei dem die Nummer stimmt. Der Name allein beweist nichts.
-- **Wenn ein Handy verloren geht:** Öffnet auf einem anderen Handy **Geräte und Server** und tippt auf **Sperren**. Das verlorene Handy bekommt keine neuen Einträge mehr, die vorhandenen bleiben aber darauf. Löscht es aus der Ferne mit **Wo ist?** von Apple und entfernt seinen VPN-Zugang im Router.
+- **Wenn ein Handy verloren geht:** Öffnet auf einem anderen Handy in Eddy die **Einstellungen** und tippt neben seinem Namen auf **Sperren**. Das verlorene Handy bekommt keine neuen Einträge mehr, die vorhandenen bleiben aber darauf. Löscht es aus der Ferne mit **Wo ist?** von Apple und entfernt seinen VPN-Zugang im Router.
 - **Sichert jedes Handy mit einem Code.** Eddy hat kein eigenes Passwort.
 - **Schützt das NAS.** Wer einen Administrator-Zugang hat, kann alle Einträge lesen. Nehmt ein starkes Passwort und die Zwei-Faktor-Authentifizierung.
 - **Wird das NAS gestohlen**, sind die Einträge lesbar, außer das Volume ist verschlüsselt. DSM bietet das beim Anlegen eines Volumes an.

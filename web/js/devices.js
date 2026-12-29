@@ -20,6 +20,8 @@ export function statusLine() {
   if (state.online === false) return text('offline');
   return text('synced');
 }
+// Where the entries are. It must never say that the server has something that it may not have.
+export const storedLine = () => (state.status !== 'approved' ? text('unsharedData') : state.unsent ? fill('unsentData', state.unsent) : text('sharedData'));
 // Anything someone should act on.
 export const needsAttention = () => state.waiting > 0 || state.backupFailed || state.refused > 0 || ['locked', 'unknown'].includes(state.status);
 

@@ -237,7 +237,7 @@ const configHtml = () => `
     <div class="tools"><button class="plain withicon" data-action="stats">${icon('chart')}${text('statisticsShort')}</button><button class="plain withicon" data-action="report">${icon('report')}${text('report')}</button></div>
     <section class="card row"><h2>${text('language')}</h2>${languageSwitch()}</section>
     ${SERVER ? devices.html() : ''}
-    <section class="card"><h2>${text('dataTitle')}</h2><p>${text(shared() ? 'sharedData' : 'dataText')}</p><p>${text('sheetText')}</p>
+    <section class="card"><h2>${text('dataTitle')}</h2><p id="stored">${SERVER ? devices.storedLine() : text('dataText')}</p><p>${text('sheetText')}</p>
       <button class="plain" data-action="sheet">${text('sheetOpen')}</button>
       ${examplesButton()}
       ${entries.length && !shared() ? `<button class="plain" data-action="clearAll">${text('clearAll')}</button>` : ''}
@@ -697,6 +697,7 @@ function serverChanged(newEntries) {
   if (view === 'home') redraw();
   if (view === 'config') {
     app.querySelector('#sync').textContent = devices.statusLine();
+    app.querySelector('#stored').textContent = devices.storedLine();
     devices.stateChanged();
   }
 }

@@ -257,20 +257,26 @@ No code is needed here. A phone that is already connected allows the new one.
 
 A computer is connected in the same way, in its browser.
 
-### What the line below the title means
+### What the status at the top means
 
-| Line | Meaning |
+| Beside "Eddy" | Meaning |
 | --- | --- |
 | Everything is synced | All entries are on the NAS. |
 | Sending … | Entries are being sent right now. |
 | Not sent yet: 3 | Three entries are only on this phone. They are sent when the NAS can be reached and Eddy is open. |
-| Server out of reach, everything is saved | There is no connection to the NAS. You can keep logging. |
+| Server out of reach | There is no connection to the NAS. You can keep logging. |
 | Waiting to be allowed | Another phone still has to allow this one. |
 | This device no longer has access | It was locked out, or a backup was restored. In that case, [connect it again](#connect-the-phones-again). |
 
-Tap the line to open the screen **Devices and server**. To fetch new entries right away, pull the home screen down until it says "Refresh".
+To fetch new entries right away, pull the home screen down until it says "Refresh".
 
 **Do not delete Eddy from a phone while it says "Not sent yet".** Those entries would be lost.
+
+### The Config screen
+
+Tap the gear at the top right of the home screen. This opens **Config**, with the statistics, the PDF report, the language, the devices, the backup, the version, the server address, and the import and export of spreadsheets.
+
+<img src="images/en-17-config.png" width="260" alt="The Config screen with statistics, report, language and devices">
 
 ## 7. Use Eddy
 
@@ -313,13 +319,13 @@ Tap the magnifying glass beside **Recent entries**. You can search the notes, an
 
 ### Statistics
 
-**Statistics** on the home screen shows the seizures per month, their mean length and the time of day. Tap a bar for details. The means only count full months.
+**Config > Statistics** shows the seizures per month, their mean length and the time of day. Tap a bar for details. The means only count full months.
 
 <img src="images/en-14-search.png" width="260" alt="Searching the notes"> <img src="images/en-15-statistics.png" width="260" alt="Statistics with a bar chart of seizures per month">
 
 ### PDF report
 
-1. On the home screen, tap **Report (PDF)**.
+1. Tap **Config > Report (PDF)**.
 2. Choose list or calendar, the kinds of entries, the period and the statistics.
 3. Tap **Save** or **Share**. In the installed app on the iPhone, both open the share menu. To save the report there, choose **Save to Files**.
 
@@ -327,10 +333,10 @@ Name, date of birth and other personal details stay blank, so that you can fill 
 
 ### Import and export a spreadsheet
 
-Eddy can take seizures and notes from a spreadsheet, for example from Numbers. The table needs a heading row with these columns: `Date`, `Time`, `Dauer` (length), `Anfallsart` (kind of seizure) and `Symptome/Besonderheiten/Bemerkungen` (remarks). A row with only a date, a time and remarks becomes a note.
+Eddy can take seizures and notes from a spreadsheet, for example from Numbers. The table needs a heading row with these columns: `Datum` (date), `Uhrzeit` (time), `Dauer` (length), `Anfallsart` (kind of seizure) and `Symptome/Besonderheiten/Bemerkungen` (remarks). A row with only a date, a time and remarks becomes a note. A row of the kind `Aura` becomes a seizure with "Aura" in the note, without big or small.
 
 1. In Numbers, export the spreadsheet as **CSV**.
-2. In Eddy, tap the **i** at the top right of the home screen. Under **Spreadsheet (Numbers)**, tap **Import and export**.
+2. In Eddy, open **Config** and tap **Import and export** under **Data**.
 3. Tap **Choose the CSV file**. Eddy shows a preview. Nothing has been saved yet.
 4. Check the dates and entries in the preview, then tap **Import** at the bottom.
 
@@ -339,7 +345,7 @@ Eddy can take seizures and notes from a spreadsheet, for example from Numbers. T
 - **Importing the same file again** adds nothing twice. You can keep using the spreadsheet and import it again later.
 - **Rows without a time** are only imported if you tick **Without a time**. They then appear at 0:00.
 - **Rows that cannot be read** are listed with their number. Correct them in the spreadsheet and choose the file again.
-- **To undo an import**, open **Import and export** and tap **Delete these entries**. A restore cannot undo an import.
+- **To undo an import**, open **Config > Import and export** and tap **Delete these entries**. A restore cannot undo an import.
 
 Under **Save as a spreadsheet**, you can export all seizures and notes. Toilet entries are not included, so this does not replace a [backup](#9-backup).
 
@@ -374,7 +380,7 @@ If a backup fails, Eddy reports it on the home screen of the phones.
 
 ### Back up now
 
-1. In Eddy, tap the line below the title.
+1. In Eddy, open **Config**.
 2. Under **Backup**, tap **Back up now**. "Backed up" appears below the button.
 
 <img src="images/en-7-backup.png" width="260" alt="The Back up now button with the message Backed up">
@@ -423,15 +429,15 @@ After a restore, no device has access. The backup could be older than a lockout,
 
 **The first phone:**
 
-1. Open Eddy and tap the line **This device no longer has access**.
+1. Open Eddy. Beside the notice "This device no longer has access", tap **Show**.
 2. On the NAS, open `docker/eddy/setup-code.txt` and enter the code.
 3. Tap **Connect**.
 
-<img src="images/en-9-no-access.png" width="260" alt="Home screen with the line This device no longer has access"> <img src="images/en-10-reconnect.png" width="260" alt="Connecting again with the setup code">
+<img src="images/en-9-no-access.png" width="260" alt="Home screen with the notice This device no longer has access"> <img src="images/en-10-reconnect.png" width="260" alt="Connecting again with the setup code">
 
 **Every other phone:**
 
-1. Tap the same line, then **Connect**, without a code. A number appears.
+1. Tap **Show** there too, then **Connect**, without a code. A number appears.
 2. On the first phone, tap **Show**, compare the numbers and tap **Allow**.
 
 Finally, wait on every phone until it says "Everything is synced". The entries made after the backup are then back on the NAS too.
@@ -445,7 +451,7 @@ Finally, wait on every phone until it says "Everything is synced". The entries m
 3. Copy the newest backup into `docker/eddy/restore` on the new NAS.
 4. Start the project and continue with step 5 above.
 
-If you have to use a new name, first change the address on each phone under **Devices and server > Server address**, then connect it again. Later, install the app again from the new address: wait until it says "Everything is synced", then delete the old one.
+If you have to use a new name, first change the address on each phone under **Config > Server address**, then connect it again. Later, install the app again from the new address: wait until it says "Everything is synced", then delete the old one.
 
 ### Try it once
 
@@ -453,7 +459,7 @@ Do a restore once while everything is still fine, ideally before you log real en
 
 ## 11. Update
 
-Eddy never updates itself. You decide when. In **Devices and server > Version**, tap **Check for updates** now and then. Updates also fix security problems.
+Eddy never updates itself. You decide when. In **Config > Version**, tap **Check for updates** now and then. Updates also fix security problems.
 
 1. Tap **What is new?** and read what changes.
 2. Tap **Back up now**. Eddy also makes its own backup during the update.
@@ -470,7 +476,7 @@ Eddy never updates itself. You decide when. In **Devices and server > Version**,
 
 5. Save, then build and start the project again. If you are not asked, choose **Action > Build** at the top right.
 6. Open Eddy on every phone. "New version available" appears after a moment. Tap **Load**.
-7. Check the new number under **Devices and server > Version** and that your entries are there.
+7. Check the new number under **Config > Version** and that your entries are there.
 
 <img src="images/en-6-update.png" width="260" alt="Notice about a new version with the Load button">
 
@@ -536,8 +542,8 @@ If the data is not in order, Eddy stops and explains why, instead of starting em
 
 1. Create a **folder** named `new-setup-code` in `docker/eddy`.
 2. Restart the project `eddy`.
-3. A new `setup-code.txt` appears. On the phone, open **Devices and server**, tap **I have a setup code** and enter it. This also works on a locked-out phone.
-4. Lock out the lost phones under **Devices and server**.
+3. A new `setup-code.txt` appears. On the phone, open **Config**, tap **I have a setup code** and enter it. This also works on a locked-out phone.
+4. Lock out the lost phones under **Config > Devices**.
 
 ### Asking for help
 
@@ -547,7 +553,7 @@ In Container Manager, open the container `eddy` and look at its log. Remove the 
 
 - **Do not open ports for Eddy**, and do not set up port forwarding to the NAS for it. Use the VPN from outside.
 - **Every device must be allowed.** Only allow a device if you are holding it in your hands and the number matches. The name alone proves nothing.
-- **If a phone is lost:** on another phone, open **Devices and server** and tap **Lock out**. The lost phone gets no new entries, but the ones already on it stay there. Delete it remotely with Apple's **Find My**, and remove its VPN access from the router.
+- **If a phone is lost:** on another phone, open **Config** and tap **Lock out** beside its name. The lost phone gets no new entries, but the ones already on it stay there. Delete it remotely with Apple's **Find My**, and remove its VPN access from the router.
 - **Use a passcode on every phone.** Eddy has no password of its own.
 - **Protect the NAS.** Anyone with an administrator login can read all entries. Use a strong password and two-factor authentication.
 - **If the NAS is stolen**, the entries can be read unless the volume is encrypted. DSM offers this when a volume is created.

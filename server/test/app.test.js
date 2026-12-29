@@ -82,6 +82,44 @@ test('rows become seizures and notes', () => {
   for (const { entry } of entries) assert.match(entry.id, /^[\w-]{8,64}$/, 'the server accepts the id');
 });
 
+// The form in which Numbers exports the parents' spreadsheet. The words are invented.
+test('the parents\' spreadsheet is read, with its signs, stray days and empty cells', () => {
+  const file = Buffer.from(`\ufeff${[
+    'Datum ,Uhrzeit,Dauer,Anfallsart,Symptome/Besonderheiten/Bemerkungen',
+    '2020-01-02 06:20:00,1904-01-01 06:20:00,0:01:00,"● großer Anfall, aus dem Schlaf",a',
+    '2020-01-03 16:33:00,1904-01-01 16:33:00,0:00:45,"○ Großer Anfall, aus dem Wachen",b',
+    '2020-01-04 03:00:00,1904-01-01 03:00:00,0:00:10,– Aura,c',
+    '2020-01-05 11:30:00,1904-01-01 11:30:00,0:00:15,"□ Kleiner Anfall, aus dem Wachen",d',
+    '2020-01-06 02:30:00,1904-01-01 02:30:00,,"■ Kleiner Anfall, aus dem Schlaf",e',
+    '2020-01-07 18:30:45,1904-01-01 18:30:45,,,f',
+    '2020-01-08 00:00:00,1904-01-01 00:00:00,,,midnight',
+    '2020-01-09 00:00:00,,,,no time',
+  ].join('\r\n')}\r\n`);
+  const { entries, problems } = readSheet(file, NOW);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(entries.map(({ entry: { type, at: time, values } }) => [type, time, values]), [
+    ['seizure', at(2020, 0, 2, 6, 20), { size: 'big', state: 'asleep', duration: 60, note: 'a' }],
+    ['seizure', at(2020, 0, 3, 16, 33), { size: 'big', state: 'awake', duration: 45, note: 'b' }],
+    ['seizure', at(2020, 0, 4, 3, 0), { duration: 10, note: 'Aura\nc' }],
+    ['seizure', at(2020, 0, 5, 11, 30), { size: 'small', state: 'awake', duration: 15, note: 'd' }],
+    ['seizure', at(2020, 0, 6, 2, 30), { size: 'small', state: 'asleep', note: 'e' }],
+    ['note', at(2020, 0, 7, 18, 30), { note: 'f' }],
+    ['note', at(2020, 0, 8), { note: 'midnight' }],
+    ['note', at(2020, 0, 9), { timeUnknown: true, note: 'no time\nUhrzeit unbekannt' }],
+  ]);
+  assert.ok(entries.every((item) => !item.unclear));
+  const there = stored(entries);
+  assert.equal(compare(readSheet(file, NOW).entries, there).known.length, 8);
+  const own = writeSheet(there, false);
+  assert.equal(compare(readSheet(Buffer.from(own), NOW).entries, there).known.length, 8);
+  assert.match(own, /^\ufeffDatum,Uhrzeit,.*\r\n2020-01-02,06:20,0:01:00,"● Großer Anfall, aus dem Schlaf",a\r\n/);
+  assert.match(own, /03:00,0:00:10,Anfall,"Aura\nc"/);
+});
+
+test('a kind of seizure in doubt is not decided', () => {
+  for (const kind of ['Aura, dann großer Anfall', 'Großer Anfall?', 'Großer Anfall oder kleiner Anfall']) assert.match(read(`03.12.2026;14:32;;${kind};`).entries[0].entry.values.note, /^Anfallsart: /, kind);
+});
+
 test('dates, times and lengths can be written in many ways', () => {
   const dates = ['3.12.26', '2026-12-03', '3. Dezember 2026', 'Do., 3. Dez. 2026', 'Dec 3, 2026', 'Thursday, 3 December 2026', '03/12/2026'];
   for (const date of dates) assert.equal(read(`${date};14:32;;;x`).entries[0]?.entry.at, at(2026, 11, 3, 14, 32), date);
@@ -160,7 +198,7 @@ test('an exported file can be imported again without doubles', () => {
     assert.deepEqual(back.entries.map(({ entry }) => entry.values), app.map((e) => e.values));
     assert.deepEqual(names(compare(back.entries, app)), { fresh: 0, known: 5, deleted: 0, similar: 0 });
   }
-  assert.match(writeSheet(app, true), /03\.12\.2026;14:32;1m 30s;"Grosser anfall, aus dem Schlaf";/);
+  assert.match(writeSheet(app, true), /03\.12\.2026;14:32;0:01:30;"● Großer Anfall, aus dem Schlaf";/);
 });
 
 // ---- Statistics ----

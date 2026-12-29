@@ -4,10 +4,13 @@
 // Columns: date, time, duration, kind of seizure, and one or more columns of free text.
 // A row with a kind or a duration is a seizure. A row with only text is a note.
 
-export const COLUMNS = ['Date', 'Time', 'Dauer', 'Anfallsart', 'Symptome/Besonderheiten/Bemerkungen'];
+export const COLUMNS = ['Datum', 'Uhrzeit', 'Dauer', 'Anfallsart', 'Symptome/Besonderheiten/Bemerkungen'];
 export const NO_TIME = 'Uhrzeit unbekannt';
-const SIZES = { big: 'Grosser anfall', small: 'Kleiner anfall' };
+// The words of the parents' spreadsheet, with the sign that it puts in front.
+const SIZES = { big: 'Großer Anfall', small: 'Kleiner Anfall' };
 const STATES = { asleep: 'aus dem Schlaf', awake: 'aus dem Wachen' };
+const SIGNS = { 'big asleep': '● ', 'big awake': '○ ', 'small asleep': '■ ', 'small awake': '□ ' };
+const kindWords = ({ size, state }) => (SIGNS[`${size} ${state}`] ?? '') + [SIZES[size] ?? 'Anfall', STATES[state]].filter(Boolean).join(', ');
 
 // ---- The file ----
 
@@ -99,6 +102,9 @@ function parseDate(cell, dayFirst) {
   return { year, month, day, rest: text.slice(m[0].length).replace(/^(,|T|\s|um\b|at\b)+/i, '') };
 }
 
+// Numbers and Excel store a time as a moment on some day, and may export it with that day, such as 1904-01-01 06:20:00.
+const withoutDay = (text) => text.replace(/^(\d{4}-\d\d-\d\d|\d\d?\.\d\d?\.\d{4}|\d\d?\/\d\d?\/\d{4}),?[T\s]+/, '');
+
 function parseTime(text) {
   let m = text.match(/^(\d{1,2})[:.](\d\d)(?:[:.]\d\d)?\s*(uhr|[ap]\.?m\.?)?$/i);
   if (!m && (m = text.match(/^(\d{1,2})\s*(uhr|[ap]\.?m\.?)$/i))) m = [m[0], m[1], '0', m[2]];
@@ -130,12 +136,13 @@ const ABOUT = /^(ca\.?|circa|etwa|ungefähr|about|approx\.?|~)\s*/i;
 function parseKind(text) {
   const plain = text.toLowerCase().replaceAll('ß', 'ss');
   const either = (a, b) => (a.test(plain) === b.test(plain) ? null : a.test(plain));
-  const big = either(/\b(gross|gr\.|big|large)/, /\b(klein|kl\.|small)/);
+  const sizes = Object.entries({ big: /\b(gross|gr\.|big|large)/, small: /\b(klein|kl\.|small)/, aura: /\baura\b/ }).filter(([, words]) => words.test(plain));
   const asleep = either(/schlaf|sleep/, /\bwach|awake/);
   return {
-    ...(big != null && { size: big ? 'big' : 'small' }), ...(asleep != null && { state: asleep ? 'asleep' : 'awake' }),
-    // Everything was understood if nothing but the known words is left.
-    clear: !plain.replace(/\b(grosser|gross|kleiner|klein|big|small|large|anfall|seizure|aus|dem|im|schlaf|schlafend|wachen|wach|wachzustand|awake|asleep|sleeping|sleep|from|while)\b/g, '').replace(/[\s,;./()-]/g, ''),
+    ...(sizes.length === 1 && sizes[0][0] !== 'aura' && { size: sizes[0][0] }), ...(asleep != null && { state: asleep ? 'asleep' : 'awake' }),
+    // Everything was understood if nothing but the known words and signs is left. A question mark is a doubt to keep.
+    aura: sizes.length === 1 && sizes[0][0] === 'aura',
+    clear: sizes.length < 2 && !plain.replace(/\b(grosser|gross|kleiner|klein|big|small|large|aura|anfall|seizure|aus|dem|im|schlaf|schlafend|wachen|wach|wachzustand|awake|asleep|sleeping|sleep|from|while)\b/g, '').replace(/[^\p{L}\p{N}?]/gu, ''),
   };
 }
 
@@ -190,7 +197,7 @@ export function readSheet(bytes, now) {
     let time = null;
     const timeCell = cell(row, 'time');
     if (timeCell) {
-      time = parseTime(timeCell) ?? parseTime(parseDate(timeCell, !monthFirst)?.rest ?? '');
+      time = parseTime(withoutDay(timeCell)); // this column counts, because it is the time that the parents see
       if (!time) return problem('time');
     } else if (date.rest && !/^0?0:00(:00)?$/.test(date.rest)) { // a date without a time is often written as midnight
       time = parseTime(date.rest);
@@ -202,7 +209,9 @@ export function readSheet(bytes, now) {
     const values = {};
     const extra = [];
     if (kindCell) {
-      const { clear, ...kind } = parseKind(kindCell);
+      const { clear, aura, ...kind } = parseKind(kindCell);
+      // The app has no such kind. Whether the seizure was big or small stays open, because the row does not say it.
+      if (aura && !/\baura\b/i.test(words.join('\n'))) words.unshift('Aura');
       Object.assign(values, kind);
       if (!clear) extra.push(`Anfallsart: ${kindCell}`);
     }
@@ -269,10 +278,9 @@ export function writeSheet(entries, german) {
   const rows = entries.filter(fitsSheet).sort((a, b) => a.at - b.at).map(({ type, at, values: v }) => {
     const d = new Date(at);
     const date = german ? `${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()}` : `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
-    const kind = [SIZES[v.size], STATES[v.state]].filter(Boolean).join(', ') || 'Anfall';
     return [
       date, v.timeUnknown ? '' : `${two(d.getHours())}:${two(d.getMinutes())}`,
-      type === 'seizure' && v.duration ? `${Math.floor(v.duration / 60)}m ${two(v.duration % 60)}s` : '', type === 'seizure' ? kind : '', v.note ?? '',
+      type === 'seizure' && v.duration ? `${Math.floor(v.duration / 3600)}:${two(Math.floor(v.duration / 60) % 60)}:${two(v.duration % 60)}` : '', type === 'seizure' ? kindWords(v) : '', v.note ?? '',
     ];
   });
   // The mark at the start tells Excel that the file is UTF-8.
