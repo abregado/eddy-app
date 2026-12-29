@@ -1,7 +1,7 @@
 // Lays out the report for medical professionals: A4, black on white, no personal data.
 // Everything personal is an empty line to fill in by hand after printing.
 import { createPdf, textWidth, wrap, WIDTH, HEIGHT } from './pdf.js';
-import { analyse, mean, monthStart, TREND_MONTHS, LINK_WEEKS } from './stats.js';
+import { analyse, mean, monthStart, periodOf, TREND_MONTHS, LINK_WEEKS } from './stats.js';
 import { describe } from './describe.js';
 import { TYPES } from './events.js';
 import { text, pick, fill, getLanguage, formatDate, formatDuration, formatNumber, timeOf } from './text.js';
@@ -13,17 +13,20 @@ const BOTTOM = HEIGHT - 48;
 const SMALL = 7.5;
 
 const monthName = (time) => formatDate(time, { month: 'long', year: 'numeric' });
+const longDay = (time) => formatDate(time, { day: 'numeric', month: 'long', year: 'numeric' });
 const shortMonth = (time) => formatDate(time, { month: 'short' });
 const length = (s) => (s == null ? '–' : formatDuration(Math.round(s)));
 const decimal = (value) => (value == null ? '–' : formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 const percent = (value, options) => (value == null ? '–' : formatNumber(value, { style: 'percent', maximumFractionDigits: 0, ...options }));
 const against = (value, average) => (value == null || !average ? '–' : percent(value / average - 1, { signDisplay: 'exceptZero' }));
 
-// options: { layout: 'list' | 'calendar', seizure, toilet, note, notes, table, charts, trend, link, showMonths, meanMonths }
+// options: { layout: 'list' | 'calendar', seizure, toilet, note, notes, table, charts, trend, link, period }, see periodOf()
 // Returns the PDF file as bytes.
 export function buildReport(entries, options, { now, demo }) {
   const pdf = createPdf(text('reportTitle'), ['de-DE', 'en-GB'][getLanguage()]);
-  const stats = analyse(entries, options.meanMonths, now);
+  const period = periodOf(options.period, now);
+  const stats = analyse(entries, period, now);
+  const partly = (row) => (row.partial ? ` ${text(row.end > now ? 'soFar' : 'partly')}` : '');
   let y;
 
   function newPage() {
@@ -52,9 +55,23 @@ export function buildReport(entries, options, { now, demo }) {
   }
 
   // columns: [{ name, width, align }], rows: arrays of text. Bold rows get a line above.
-  function table(columns, rows, boldRows = []) {
+  // groups: [{ name, from, to }] are headings above several columns, given by their positions.
+  function table(columns, rows, boldRows = [], groups = []) {
+    const head = () => {
+      if (groups.length) {
+        y += 11;
+        for (const { name, from, to } of groups) {
+          const left = LEFT + columns.slice(0, from).reduce((sum, c) => sum + c.width, 0);
+          const right = left + columns.slice(from, to + 1).reduce((sum, c) => sum + c.width, 0) - 4;
+          pdf.text((left + right) / 2, y, name, { bold: true, align: 'center' });
+          pdf.line(left, y + 4, right, y + 4);
+        }
+        y += 4;
+      }
+      row(columns.map((c) => c.name), true);
+      pdf.line(LEFT, y, RIGHT, y, { width: 1 });
+    };
     const row = (cells, bold) => {
-      need(15);
       y += 11;
       let x = LEFT;
       columns.forEach(({ width, align = 'right' }, i) => {
@@ -63,9 +80,10 @@ export function buildReport(entries, options, { now, demo }) {
       });
       y += 4;
     };
-    row(columns.map((c) => c.name), true);
-    pdf.line(LEFT, y, RIGHT, y, { width: 1 });
+    need(60);
+    head();
     rows.forEach((cells, i) => {
+      if (y + 15 > BOTTOM) { newPage(); head(); }
       if (boldRows.includes(i)) pdf.line(LEFT, y, RIGHT, y, { width: 1 });
       row(cells, boldRows.includes(i));
       if (!boldRows.includes(i)) pdf.line(LEFT, y, RIGHT, y, { width: 0.25 });
@@ -75,7 +93,9 @@ export function buildReport(entries, options, { now, demo }) {
   function personalData() {
     y += 6;
     pdf.text(LEFT, y, text('reportTitle'), { size: 20, bold: true });
-    pdf.text(RIGHT, y, `${text('created')} ${formatDate(now, { day: 'numeric', month: 'long', year: 'numeric' })}`, { align: 'right' });
+    pdf.text(RIGHT, y, `${text('created')} ${longDay(now)}`, { align: 'right' });
+    y += 15;
+    pdf.text(LEFT, y, `${text('period')}: ${fill('fromTo', longDay(period.from), longDay(period.to - 1))}`, { bold: true });
     y += 12;
     const width = (RIGHT - LEFT - 20) / 2;
     text('blanks').forEach((name, i) => {
@@ -87,45 +107,34 @@ export function buildReport(entries, options, { now, demo }) {
   }
 
   function overview() {
-    const { full, current, count, length: lengths } = stats;
+    const { rows: months, full, count, length: lengths } = stats;
     heading(text('overview'), 160);
     const columns = [
-      { name: text('month'), width: 115, align: 'left' }, { name: text('number'), width: 48 },
-      ...TYPES.seizure.steps[1].fields[0].options.map((o) => ({ name: pick(o.name), width: 40 })),
-      { name: text('againstMean'), width: 62 }, { name: text('meanLength'), width: 66 },
-      { name: text('againstMean'), width: 62 }, { name: text('range'), width: RIGHT - LEFT - 433 },
+      { name: text('month'), width: 124, align: 'left' }, { name: text('total'), width: 44 },
+      ...TYPES.seizure.steps[1].fields[0].options.map((o) => ({ name: pick(o.name), width: 38 })),
+      { name: text('againstMean'), width: 58 }, { name: '', width: 24 }, // a gap between number and length
+      { name: text('mean'), width: 44 }, { name: text('againstMean'), width: 58 }, { name: text('range'), width: RIGHT - LEFT - 428 },
     ];
     const range = (s) => (s.n ? `${length(s.min)}–${length(s.max)}` : '–');
     const cells = (row) => [
-      monthName(row.start) + (row.partial ? ` ${text('soFar')}` : ''), String(row.count), String(row.big), String(row.small),
-      row.partial ? '–' : against(row.count, count.mean), length(row.length.mean),
+      monthName(row.start) + partly(row), String(row.count), String(row.big), String(row.small),
+      row.partial ? '–' : against(row.count, count.mean), '', length(row.length.mean),
       against(row.length.mean, lengths.mean), range(row.length),
     ];
     table(columns, [
-      ...full.map(cells), cells(current),
-      [fill('meanOf', full.length), decimal(count.mean), decimal(mean(full.map((r) => r.big))), decimal(mean(full.map((r) => r.small))), '', length(lengths.mean), '', range(lengths)],
-    ], [full.length + 1]);
-    if (full.length < options.meanMonths) paragraph(fill('fewMonths', full.length, options.meanMonths));
+      ...months.map(cells),
+      [fill('meanOf', full.length), decimal(count.mean), decimal(mean(full.map((r) => r.big))), decimal(mean(full.map((r) => r.small))), '', '', length(lengths.mean), '', range(lengths)],
+    ], [months.length], [{ name: text('seizureNumber'), from: 1, to: 4 }, { name: text('seizureLength'), from: 6, to: 8 }]);
     paragraph(text('meanNote'), { size: SMALL });
 
     heading(text('variance'), 70);
-    const level = (v) => (v == null ? null : v < 0.2 ? 0 : v <= 0.5 ? 1 : 2);
-    const rows = [
-      [text('perMonth'), decimal(count.mean), decimal(count.sd), count.n ? `${count.min}–${count.max}` : '–', percent(count.variation), count.variation],
-      [text('lengthEach'), length(lengths.mean), length(lengths.sd), range(lengths), percent(lengths.variation), lengths.variation],
-    ];
     table([
-      { name: '', width: 130, align: 'left' }, { name: text('mean'), width: 50 }, { name: text('deviation'), width: 95 },
-      { name: text('range'), width: 90 }, { name: text('variation'), width: 55 }, { name: '', width: RIGHT - LEFT - 420 },
-    ], rows.map((row) => [...row.slice(0, 5), '']));
-    // The rows are 15 high and end at y.
-    rows.forEach((row, i) => {
-      const at = level(row[5]);
-      if (at == null) return;
-      const top = y - (rows.length - i) * 15 + 4;
-      for (let box = 0; box < 3; box++) pdf.box(LEFT + 432 + box * 10, top, 8, 7, { fill: box <= at });
-      pdf.text(LEFT + 465, top + 7, text('levels')[at], { size: 8 });
-    });
+      { name: '', width: 150, align: 'left' }, { name: text('mean'), width: 70 }, { name: text('deviation'), width: 100 },
+      { name: text('range'), width: 95 }, { name: text('variation'), width: RIGHT - LEFT - 415 },
+    ], [
+      [text('perMonth'), decimal(count.mean), decimal(count.sd), count.n ? `${count.min}–${count.max}` : '–', percent(count.variation)],
+      [text('lengthEach'), length(lengths.mean), length(lengths.sd), range(lengths), percent(lengths.variation)],
+    ]);
     paragraph(text('varianceNote'), { size: SMALL });
   }
 
@@ -148,11 +157,15 @@ export function buildReport(entries, options, { now, demo }) {
   }
 
   function monthLabels(starts, xAt, slot, bottom) {
-    const every = Math.ceil(22 / slot);
+    const every = [1, 2, 3, 6, 12, 24, 60].find((n) => n * slot >= 22) ?? 120;
+    let year;
     starts.forEach((start, i) => {
-      if (i % every) return;
+      const d = new Date(start);
+      if ((d.getFullYear() * 12 + d.getMonth()) % every) return;
       pdf.text(xAt(i), bottom + 9, shortMonth(start), { size: 7, align: 'center' });
-      if (i < every || new Date(start).getMonth() < every) pdf.text(xAt(i), bottom + 17, String(new Date(start).getFullYear()), { size: 6, align: 'center' });
+      if (year === d.getFullYear()) return;
+      year = d.getFullYear();
+      pdf.text(xAt(i), bottom + 17, String(new Date(start).getFullYear()), { size: 6, align: 'center' });
     });
   }
 
@@ -164,7 +177,7 @@ export function buildReport(entries, options, { now, demo }) {
   }
 
   function barCharts() {
-    const rows = [...stats.full, stats.current];
+    const { rows } = stats;
     const slot = (RIGHT - LEFT - 60) / rows.length;
     const barWidth = Math.min(30, slot * 0.65);
     const chart = (title, values, average, isLength, drawBar) => {
@@ -176,10 +189,11 @@ export function buildReport(entries, options, { now, demo }) {
       const yAt = axes(area, scaleFor(Math.max(1, average ?? 0, ...values.map((v) => v ?? 0)), isLength), format);
       const xAt = (i) => area.x + slot * (i + 0.5);
       meanLine(area, average, yAt, isLength ? length : decimal); // first, so that bars and numbers stay readable
+      const numbered = values.every((v) => v == null || textWidth(format(v), 7) < slot);
       rows.forEach((row, i) => {
         if (values[i] == null) return;
         drawBar(row, xAt(i) - barWidth / 2, yAt);
-        pdf.text(xAt(i), yAt(values[i]) - 3, format(values[i]), { size: 7, align: 'center', clear: true });
+        if (numbered) pdf.text(xAt(i), yAt(values[i]) - 3, format(values[i]), { size: 7, align: 'center', clear: true });
       });
       monthLabels(rows.map((r) => r.start), xAt, slot, area.top + area.height);
       y = area.top + area.height + 20;
@@ -206,42 +220,53 @@ export function buildReport(entries, options, { now, demo }) {
     y += 12;
     chart(text('meanLengthMonth'), rows.map((r) => r.length.mean), stats.length.mean, true, (row, left, yAt) =>
       pdf.box(left, yAt(row.length.mean), barWidth, yAt(0) - yAt(row.length.mean), { fill: true }));
-    paragraph(fill('lastBar', monthName(stats.current.start)), { size: SMALL });
+    const cut = rows.filter((row) => row.partial);
+    if (cut.length) paragraph(fill('partBars', cut.map((row) => monthName(row.start)).join(', ')), { size: SMALL });
   }
 
   function trends() {
-    const { full, current, countTrend, lengthTrend } = stats;
-    heading(text('trend'), 190);
+    stats.trends.forEach((part, i) => {
+      const { months } = part;
+      const which = stats.trends.length > 1 && i === 0 ? fill('lastMonths', months.length) : text('wholePeriod');
+      trend(part, `${text(stats.ahead ? 'trend' : 'trendOnly')}, ${which}`);
+    });
+    if (stats.trends.some((part) => part.count)) paragraph(text(stats.ahead ? 'trendNote' : 'trendOnlyNote'), { size: SMALL });
+  }
+
+  function trend({ months: full, count: countTrend, length: lengthTrend }, title) {
+    heading(title, 215);
     if (!countTrend) return paragraph(fill('noTrend', TREND_MONTHS));
-    // The unfinished month and the one after it are the two that get a forecast.
-    const starts = [...full.map((r) => r.start), current.start, current.end];
+    paragraph(`${text('fullMonths')}: ${fill('fromTo', monthName(full[0].start), monthName(full.at(-1).start))}`);
+    // The month after the full ones and the next get a forecast, unless they are over already.
+    const ahead = stats.ahead ? [full.length, full.length + 1] : [];
+    const starts = [...full.map((r) => r.start), ...ahead.map((_, i) => monthStart(full.at(-1).start, i + 1))];
     const chartWidth = (RIGHT - LEFT - 24) / 2;
     const top = y;
     const chart = (left, title, values, trend, isLength) => {
       pdf.text(left, top + 14, title, { bold: true });
       const area = { x: left + 26, top: top + 24, width: chartWidth - 26, height: 105 };
       if (!trend) return pdf.text(area.x, area.top + 14, fill('noTrend', TREND_MONTHS), { size: SMALL });
-      const ahead = [full.length, full.length + 1];
       const forecasts = ahead.map(trend.forecast);
       const yAt = axes(area, scaleFor(Math.max(1, ...values.filter((v) => v != null), ...forecasts.map((f) => f.high)), isLength), isLength ? length : String);
       const slot = area.width / starts.length;
       const xAt = (i) => area.x + slot * (i + 0.5);
       const lineAt = (i) => yAt(Math.max(0, trend.at(i)));
       pdf.line(xAt(0), lineAt(0), xAt(full.length - 1), lineAt(full.length - 1), { width: 1.2 });
-      pdf.line(xAt(full.length - 1), lineAt(full.length - 1), xAt(ahead[1]), lineAt(ahead[1]), { width: 1.2, dash: 3 });
-      values.forEach((value, i) => { if (value != null) pdf.circle(xAt(i), yAt(value), 2.6, { fill: true }); });
+      if (ahead.length) pdf.line(xAt(full.length - 1), lineAt(full.length - 1), xAt(ahead[1]), lineAt(ahead[1]), { width: 1.2, dash: 3 });
+      const dot = Math.max(1, Math.min(2.6, slot * 0.4));
+      values.forEach((value, i) => { if (value != null) pdf.circle(xAt(i), yAt(value), dot, { fill: true }); });
       forecasts.forEach((f, i) => {
         const x = xAt(ahead[i]);
         pdf.line(x, yAt(f.low), x, yAt(f.high), { width: 0.8 });
         for (const end of [f.low, f.high]) pdf.line(x - 3, yAt(end), x + 3, yAt(end), { width: 0.8 });
-        pdf.box(x - 3, yAt(f.value) - 3, 6, 6, { fill: true });
+        pdf.box(x - dot - 0.4, yAt(f.value) - dot - 0.4, 2 * dot + 0.8, 2 * dot + 0.8, { fill: true });
       });
       monthLabels(starts, xAt, slot, area.top + area.height);
     };
     chart(LEFT, text('perMonth'), full.map((r) => r.count), countTrend, false);
     chart(LEFT + chartWidth + 24, text('meanLengthMonth'), full.map((r) => r.length.mean), lengthTrend, true);
     y = top + 152;
-    const forecastCells = (trend, format) => [full.length, full.length + 1].map((i) => {
+    const forecastCells = (trend, format) => ahead.map((i) => {
       const f = trend.forecast(i);
       return `${format(f.value)} (${format(f.low)}–${format(f.high)})`;
     });
@@ -249,15 +274,14 @@ export function buildReport(entries, options, { now, demo }) {
     const change = (s) => `${Math.round(s) ? (s < 0 ? '-' : '+') : ''}${length(Math.abs(s))}`;
     const row = (name, trend, format, slope) => (trend
       ? [name, text('directions')[trend.direction + 1], slope(trend.slope), ...forecastCells(trend, format)]
-      : [name, '–', '–', '–', '–']);
+      : [name, '–', '–', ...ahead.map(() => '–')]);
     table([
       { name: '', width: 128, align: 'left' }, { name: text('trendShort'), width: 78, align: 'left' }, { name: text('change'), width: 86 },
-      { name: monthName(current.start), width: 103 }, { name: monthName(current.end), width: RIGHT - LEFT - 395 },
+      ...ahead.map((i) => ({ name: monthName(starts[i]), width: (RIGHT - LEFT - 292) / 2 })),
     ], [
       row(text('perMonth'), countTrend, whole, (s) => formatNumber(s, { maximumFractionDigits: 1, minimumFractionDigits: 1, signDisplay: 'always' })),
       row(text('meanLengthMonth'), lengthTrend, length, change),
     ]);
-    paragraph(text('trendNote'), { size: SMALL });
   }
 
   function link() {
@@ -291,12 +315,12 @@ export function buildReport(entries, options, { now, demo }) {
   // ---- Events ----
 
   const wanted = entries
-    .filter((e) => options[e.type] && e.at >= monthStart(now, 1 - options.showMonths) && e.at <= now)
+    .filter((e) => options[e.type] && e.at >= period.from && e.at < period.to && e.at <= now)
     .sort((a, b) => a.at - b.at);
   const words = (entry, kinds) => describe(entry).filter((part) => kinds.includes(part.kind)).map((part) => part.text);
 
   function list() {
-    const columns = [[text('date'), 56], [text('time'), 34], [text('event'), 48], [text('details'), options.notes ? 146 : 340]];
+    const columns = [[text('date'), 64], [text('time'), 34], [text('event'), 44], [text('details'), options.notes ? 142 : 336]];
     if (options.notes) columns.push([text('notes'), RIGHT - LEFT - 284]);
     const head = () => {
       y += 11;
@@ -310,7 +334,7 @@ export function buildReport(entries, options, { now, demo }) {
     if (!wanted.length) return paragraph(text('noEvents'));
     head();
     let month;
-    for (const entry of wanted) {
+    for (const entry of wanted.toReversed()) { // the newest first
       const cells = [
         formatDate(entry.at, { weekday: 'short', day: 'numeric', month: 'short' }), timeOf(entry), pick(TYPES[entry.type].name),
         entry.type === 'note' && !options.notes ? words(entry, ['note']).join('\n') : words(entry, ['one', 'check', 'duration']).join(', ') || (entry.type === 'note' ? '' : '–'),
@@ -349,7 +373,8 @@ export function buildReport(entries, options, { now, demo }) {
     const weeks = Math.ceil((before + days) / 7);
     const height = Math.min(104, 560 / weeks);
     y += 8;
-    pdf.text(LEFT, y, monthName(start), { size: 16, bold: true });
+    const cut = start < period.from || (end > period.to && end <= now);
+    pdf.text(LEFT, y, monthName(start) + (cut ? ` ${text('partly')}` : ''), { size: 16, bold: true });
     y += 18;
     for (let i = 0; i < 7; i++) pdf.text(LEFT + cell * (i + 0.5), y, formatDate(new Date(2024, 0, 1 + i), { weekday: 'short' }), { bold: true, align: 'center' });
     y += 5;
@@ -405,19 +430,17 @@ export function buildReport(entries, options, { now, demo }) {
   }
 
   function calendar() {
-    const first = entries.length ? Math.min(...entries.map((e) => e.at)) : now;
-    for (let i = 1 - options.showMonths; i <= 0; i++) {
-      const start = monthStart(now, i);
-      if (start >= monthStart(first)) calendarMonth(start);
-    }
+    for (const { start } of stats.rows) calendarMonth(start);
   }
 
   newPage();
   personalData();
-  if (options.table) overview();
-  if (options.charts) barCharts();
-  if (options.trend) trends();
-  if (options.link) link();
+  if (stats.rows.length) {
+    if (options.table) overview();
+    if (options.charts) barCharts();
+    if (options.trend) trends();
+    if (options.link) link();
+  }
   if (options.seizure || options.toilet || options.note) (options.layout === 'list' ? list : calendar)();
 
   for (let i = 0; i < pdf.pageCount; i++) {

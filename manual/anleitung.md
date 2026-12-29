@@ -172,7 +172,7 @@ Die andere Möglichkeit ist ein eigener Router, der Ausnahmen erlaubt.
    ```yaml
    services:
      eddy:
-       image: ghcr.io/abregado/eddy-app:0.3.0
+       image: ghcr.io/abregado/eddy-app:1.0.0
        container_name: eddy
        restart: unless-stopped
        ports:
@@ -192,7 +192,7 @@ Die andere Möglichkeit ist ein eigener Router, der Ausnahmen erlaubt.
    <img src="images/nas-create-project.png" width="600" alt="Projekt erstellen mit Name, Pfad und eingefügtem Text">
 
 4. Prüft zwei Zeilen:
-   - `image`: Ersetzt `0.3.0` durch die neueste Version von der [Download-Seite](https://github.com/abregado/eddy-app/releases/latest).
+   - `image`: Ersetzt `1.0.0` durch die neueste Version von der [Download-Seite](https://github.com/abregado/eddy-app/releases/latest).
    - `volumes`: Liegt euer Ordner woanders, ändert den Teil vor `:/data`.
 5. Klickt auf **Weiter**. Überspringt die Einstellungen zum Webportal, schließt ab und startet das Projekt.
 
@@ -315,27 +315,31 @@ Das geht auf jedem verbundenen Gerät, nicht nur auf dem, das den Eintrag gelös
 
 ### Einträge finden
 
-Tippt auf die Lupe neben **Letzte Einträge**. Ihr könnt in den Notizen suchen und nur eine Art von Einträgen oder nur die letzten Tage anzeigen. Ein weiterer Tipp auf die Lupe zeigt wieder alles.
+Tippt auf die Lupe neben **Letzte Einträge**. Ihr könnt in den Notizen suchen und nur eine Art von Einträgen oder nur einen Zeitraum anzeigen, von heute bis zu den letzten 12 Monaten. Ein weiterer Tipp auf die Lupe zeigt wieder alles.
+
+Wo in der Liste ein früheres Jahr beginnt, steht das Jahr als Überschrift.
 
 ### Statistik
 
-**Einstellungen > Statistik** zeigt die Anfälle pro Monat, ihre mittlere Dauer und die Tageszeit. Tippt auf einen Balken für Einzelheiten. Die Mittelwerte zählen nur volle Monate.
+**Einstellungen > Statistik** zeigt die Anfälle pro Monat, ihre mittlere Dauer und die Tageszeit. Wählt die letzten 3, 6 oder 12 Monate, oder tippt auf **Eigener** und gebt zwei Daten ein. Tippt auf einen Balken für Einzelheiten. Passt ein langer Zeitraum nicht auf den Bildschirm, schiebt ihr die Diagramme seitlich.
+
+Die mittlere Anzahl pro Monat zählt nur volle Monate. Die mittlere Dauer zählt alle Anfälle im Zeitraum.
 
 <img src="images/de-14-search.png" width="260" alt="Suche in den Notizen"> <img src="images/de-15-statistics.png" width="260" alt="Statistik mit einem Balkendiagramm der Anfälle pro Monat">
 
 ### PDF-Bericht
 
 1. Tippt auf **Einstellungen > Bericht (PDF)**.
-2. Wählt Liste oder Kalender, die Arten von Einträgen, den Zeitraum und die Statistik.
+2. Wählt den Zeitraum, Liste oder Kalender, die Arten von Einträgen und die Statistik. Der Zeitraum ist derselbe wie unter **Statistik**: Ändert ihr ihn an einer Stelle, gilt das für beide.
 3. Tippt auf **Speichern** oder **Teilen**. In der installierten App auf dem iPhone öffnen beide das Teilen-Menü. Zum Speichern wählt ihr dort **In Dateien sichern**.
 
 Name, Geburtsdatum und andere persönliche Angaben bleiben leer, damit ihr sie von Hand ausfüllen könnt.
 
 ### Eine Tabelle importieren und exportieren
 
-Eddy kann Anfälle und Notizen aus einer Tabelle übernehmen, zum Beispiel aus Numbers. Die Tabelle braucht eine Kopfzeile mit diesen Spalten: `Datum`, `Uhrzeit`, `Dauer`, `Anfallsart` und `Symptome/Besonderheiten/Bemerkungen`. Eine Zeile, in der nur Datum, Uhrzeit und Bemerkungen stehen, wird zu einer Notiz. Eine Zeile mit der Anfallsart `Aura` wird zu einem Anfall mit „Aura“ in der Notiz, ohne Angabe von groß oder klein.
+Eddy kann Anfälle und Notizen aus einer Tabelle übernehmen, zum Beispiel aus Numbers. Die Tabelle braucht eine Kopfzeile mit diesen Spalten: `Datum`, `Uhrzeit`, `Dauer`, `Anfallsart` und `Symptome/Besonderheiten/Bemerkungen`. Eine Zeile, in der nur Datum, Uhrzeit und Bemerkungen stehen, wird zu einer Notiz. Eine Zeile mit der Anfallsart `Aura` wird zu einem Anfall mit „Aura“ in der Notiz, ohne Angabe von groß oder klein. Fehlt die Dauer, bleibt sie offen.
 
-1. Exportiert die Tabelle in Numbers als **CSV**.
+1. Exportiert die Tabelle in Numbers als **CSV**. Auf dem Mac geht das im Menü **Ablage**.
 2. Öffnet in Eddy die **Einstellungen** und tippt unter **Daten** auf **Import und Export**.
 3. Tippt auf **CSV-Datei auswählen**. Eddy zeigt eine Vorschau. Es ist noch nichts gespeichert.
 4. Prüft Daten und Einträge in der Vorschau und tippt unten auf **übernehmen**.
@@ -347,7 +351,7 @@ Eddy kann Anfälle und Notizen aus einer Tabelle übernehmen, zum Beispiel aus N
 - **Nicht lesbare Zeilen** listet Eddy mit ihrer Nummer auf. Korrigiert sie in der Tabelle und wählt die Datei noch einmal aus.
 - **Um einen Import rückgängig zu machen**, öffnet ihr **Einstellungen > Import und Export** und tippt auf **Diese Einträge löschen**. Eine Wiederherstellung kann das nicht.
 
-Unter **Als Tabelle speichern** könnt ihr alle Anfälle und Notizen exportieren. Toiletteneinträge sind nicht dabei, deshalb ersetzt das keine [Sicherung](#9-sicherung).
+Unter **Als Tabelle speichern** könnt ihr alle Anfälle und Notizen mit denselben Spalten exportieren. Toiletteneinträge sind nicht dabei, deshalb ersetzt das keine [Sicherung](#9-sicherung).
 
 ## 8. Unterwegs
 
@@ -374,7 +378,7 @@ Eddy speichert eine vollständige Kopie seiner Daten in `docker/eddy/backups`:
 | `before-update` | Vor einem Update | Die letzten 10 |
 | `before-restore` | Vor einer Wiederherstellung | Die letzten 10 |
 
-Ein Dateiname sieht so aus: `eddy-2027-01-15-0300-nightly-v0.3.0.db`. Er enthält Datum, Uhrzeit, Anlass und die Version von Eddy.
+Ein Dateiname sieht so aus: `eddy-2027-01-15-0300-nightly-v1.0.0.db`. Er enthält Datum, Uhrzeit, Anlass und die Version von Eddy.
 
 Wenn eine Sicherung nicht klappt, meldet Eddy das auf der Startseite der Handys.
 
@@ -467,7 +471,7 @@ Eddy aktualisiert sich nie von selbst. Ihr entscheidet, wann. Tippt in Eddy ab u
 4. Öffnet den Reiter **YAML-Konfigurationen** (englisch **YAML Configurations**) und ändert **nur die Versionsnummer** am Ende dieser Zeile:
 
    ```yaml
-   image: ghcr.io/abregado/eddy-app:0.3.0
+   image: ghcr.io/abregado/eddy-app:1.0.0
    ```
 
    <img src="images/nas-yaml.png" width="800" alt="Der Reiter YAML Configurations im Container Manager">

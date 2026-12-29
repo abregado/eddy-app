@@ -32,6 +32,7 @@ h2{font-size:20px;margin:14px 0 4px}
 .log button{display:flex;gap:14px;align-items:center;width:calc(100% + 20px);text-align:left;margin:0 -10px;padding:11px 10px;border-bottom:1px solid var(--line)}
 .log svg{font-size:30px;color:var(--act);flex:none}
 .log b{display:block;font-weight:600}
+.log h3{font-size:20px;margin:0;padding:18px 0 4px}
 .log span span{display:block;font-size:15px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .foot{position:relative;flex:none;padding:12px 16px max(16px,env(safe-area-inset-bottom,0px));display:flex;gap:12px;background:var(--bg);border-top:1px solid var(--line)}
 .new{flex:1;min-height:138px;border-radius:24px;background:var(--ac);color:#fff;font-size:20px;font-weight:650;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
@@ -118,13 +119,19 @@ button:disabled{opacity:.4;cursor:default}
 .report .grid{margin-bottom:0}
 .report .seg{align-self:flex-start}
 .report .seg button{padding:0 16px}
-.opt,.stepper{display:flex;align-items:center;gap:12px;min-height:56px;border-radius:16px;background:var(--soft);padding:8px 14px 8px 18px;font-weight:600;text-align:left;width:100%}
-.opt small,.stepper small{display:block;font-size:14px;font-weight:400;color:var(--dim)}
+.report .even{align-self:stretch}
+.report .even button{flex:1 1 auto;min-width:0;padding:0 4px;white-space:nowrap}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dates label{min-width:0;font-size:14px;color:var(--dim)}
+.dates input{display:block;appearance:none;width:100%;min-width:0;min-height:52px;margin-top:4px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;text-align:left;padding:0 10px}
+@media (max-width:359px){.report .even button{font-size:14px}.dates input{padding:0 5px}}
+.dates input:focus{outline:0;border-color:var(--ink)}
+.dates input::-webkit-date-and-time-value{text-align:left}
+#charts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:center;gap:12px;min-height:56px;border-radius:16px;background:var(--soft);padding:8px 14px 8px 18px;font-weight:600;text-align:left;width:100%}
+.opt small{display:block;font-size:14px;font-weight:400;color:var(--dim)}
 .opt .box{flex:none;width:30px;height:30px}
 .opt[aria-checked=true] .box{background:var(--ac);border-color:var(--ac)}
-.stepper span{flex:1}
-.stepper button{flex:none;width:46px;height:46px;border-radius:50%;background:var(--bg);font-size:26px;line-height:1}
-.stepper output{min-width:28px;text-align:center;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
 
 /* Low screens: a phone on its side, or the keyboard open */
 @container(max-height:480px){
@@ -187,7 +194,8 @@ main>.withicon{align-self:flex-start}
 .filter{display:grid;gap:8px;margin:4px 0}
 .filter input{width:100%;min-height:52px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;padding:0 14px}
 .filter input:focus{outline:0;border-color:var(--ink)}
-.filter .seg button{flex:1;padding:0 4px;white-space:nowrap}
+.filter .seg button{flex:1 1 auto;min-width:0;padding:0 4px;white-space:nowrap}
+@media (max-width:359px){.filter .seg button{padding:0 2px;font-size:14px}}
 .still li{display:flex;gap:14px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
 .still li>span{flex:1}
 .still li .plain{flex:none;width:auto;border:0;margin:0;padding:0 14px}
@@ -199,7 +207,8 @@ main>.withicon{align-self:flex-start}
 .tiles div{background:var(--soft);border-radius:16px;padding:12px 16px}
 .tiles span{display:block;font-size:14px;color:var(--dim)}
 .tiles b{font-size:30px;line-height:1.2}
-.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.plot{overflow-x:auto;overscroll-behavior-x:contain}
+.chart svg{display:block;width:100%;height:auto}
 .chart text{paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round;font-size:11px;font-weight:600;fill:var(--ink);font-variant-numeric:tabular-nums}
 .chart text.dim{font-weight:400;fill:var(--dim)}
 .readout{min-height:2.8em}

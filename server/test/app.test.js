@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pictureTime } from '../../web/js/picture.js';
 import { compare, readSheet, writeSheet } from '../../web/js/sheet.js';
-import { overview } from '../../web/js/stats.js';
+import { analyse, hoursOf, periodOf } from '../../web/js/stats.js';
 
 const NOW = new Date(2026, 11, 28, 22, 0).getTime();
 const at = (...parts) => new Date(...parts).getTime();
@@ -203,15 +203,43 @@ test('an exported file can be imported again without doubles', () => {
 
 // ---- Statistics ----
 
-test('the statistics screen shows every month and counts means like the report', () => {
-  const seizure = (time, duration, more) => ({ type: 'seizure', at: time, values: { size: 'big', duration, ...more } });
+const seizure = (time, duration, more) => ({ type: 'seizure', at: time, values: { size: 'big', duration, ...more } });
+
+test('statistics show every month of the period, and the mean number counts full months only', () => {
   const list = [seizure(at(2026, 9, 10, 8), 60), seizure(at(2026, 10, 2, 8), 100), seizure(at(2026, 10, 3, 23), 200), seizure(at(2026, 11, 1, 8), 30), seizure(at(2026, 11, 2), 30, { timeUnknown: true })];
-  const all = overview(list, 6, NOW);
+  const show = (entries, choice) => analyse(entries, periodOf(choice, NOW), NOW);
+  const all = show(list, { months: 6 });
   assert.deepEqual(all.rows.map((row) => [row.count, row.partial]), [[1, true], [2, false], [2, true]]);
   assert.equal(all.count.mean, 2);
-  assert.equal(all.length.mean, 150);
-  assert.deepEqual([all.hours[8], all.hours[23], all.hours[0], all.untimed], [3, 1, 0, 1]);
-  const young = overview(list.slice(3), 6, NOW);
+  assert.equal(all.length.mean, 84);
+  const { hours, untimed } = hoursOf(all.seizures);
+  assert.deepEqual([hours[8], hours[23], hours[0], untimed], [3, 1, 0, 1]);
+  const young = show(list.slice(3), { months: 6 });
   assert.deepEqual([young.count.mean, young.length.mean], [null, 30]);
-  assert.equal(overview([], 6, NOW).rows.length, 1);
+  assert.equal(show([], { months: 6 }).rows.length, 1);
+
+  // Both days of an own period count, in any order. A month that is cut off is shown, but not in the mean.
+  for (const [from, to] of [['2026-10-10', '2026-11-02'], ['2026-11-02', '2026-10-10']]) {
+    const own = show(list, { months: 0, from, to });
+    assert.deepEqual(own.rows.map((row) => [row.count, row.partial]), [[1, true], [1, true]]);
+    assert.equal(own.length.mean, 80);
+  }
+  assert.deepEqual(show(list, { months: 0, from: '2020-01-01', to: '2020-12-31' }).rows, []);
+});
+
+test('a period in several years has a trend of its last six months and one of everything', () => {
+  // One seizure in every month of 2024, one more in every month after that.
+  const list = [];
+  for (let month = 0; at(2024, month, 1) < NOW; month++) {
+    for (let n = 0; n <= Math.max(0, month - 11); n++) list.push(seizure(at(2024, month, 1 + n), 60));
+  }
+  const trends = (choice) => {
+    const { trends: found, ahead } = analyse(list, periodOf(choice, NOW), NOW);
+    return [found.map((trend) => trend.months.length), ahead];
+  };
+  assert.deepEqual(trends({ months: 0, from: '2024-01-01', to: '' }), [[6, 35], true]);
+  assert.deepEqual(trends({ months: 0, from: '2024-01-01', to: '2025-12-31' }), [[6, 24], false]);
+  assert.deepEqual(trends({ months: 0, from: '2025-01-01', to: '2025-12-31' }), [[12], false]);
+  assert.deepEqual(trends({ months: 0, from: '2025-10-01', to: '2026-02-28' }), [[5], false]); // the six months would be the same
+  assert.deepEqual(trends({ months: 6 }), [[6], true]);
 });

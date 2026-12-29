@@ -5,7 +5,8 @@ import { allFields, describe } from './describe.js';
 import { demoEntries } from './demo.js';
 import { buildReport } from './report.js';
 import { SERVER } from './config.js';
-import { statisticsHtml, startCharts } from './statistics.js';
+import { statisticsHtml, startCharts, showNewest } from './statistics.js';
+import { isoDay, periodOf } from './stats.js';
 import * as exchange from './exchange.js';
 import { fitsSheet, readSheet, writeSheet } from './sheet.js';
 import * as devices from './devices.js';
@@ -150,7 +151,8 @@ function resetFilter(open = false) {
 
 function filtered() {
   const words = filter.words.toLowerCase().split(/\s+/).filter(Boolean);
-  const from = filter.days ? new Date().setHours(0, 0, 0, 0) - (filter.days - 1) * 864e5 : -Infinity;
+  const now = new Date();
+  const from = filter.days ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - filter.days + 1).getTime() : -Infinity;
   return entries.filter((entry) => {
     if (filter.type && entry.type !== filter.type) return false;
     if (entry.at < from) return false;
@@ -166,15 +168,22 @@ function filterHtml() {
   <div class="filter">
     <input id="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="${text('searchNotes')}" aria-label="${text('searchNotes')}" value="${escape(filter.words)}">
     <div class="seg" role="group" aria-label="${text('include')}">${button('type', '', text('all'))}${Object.entries(TYPES).map(([type, t]) => button('type', type, pick(t.name))).join('')}</div>
-    <div class="seg" role="group" aria-label="${text('period')}">${button('days', 0, text('all'))}${button('days', 1, text('today'))}${[7, 30].map((n) => button('days', n, fill('days', n))).join('')}</div>
+    <div class="seg" role="group" aria-label="${text('period')}">${button('days', 0, text('all'))}${button('days', 1, text('today'))}${[7, 30].map((n) => button('days', n, fill('days', n))).join('')}${button('days', 365, fill('monthsBack', 12))}</div>
   </div>`;
 }
 
 function listHtml() {
   const list = filtered();
-  const rows = list.slice(0, most).map((entry) => `
+  let year = new Date().getFullYear();
+  // A heading wherever an earlier year begins.
+  const yearHeading = (time) => {
+    const last = year;
+    year = new Date(time).getFullYear();
+    return year === last ? '' : `<li class="year"><h3>${year}</h3></li>`;
+  };
+  const rows = list.slice(0, most).map((entry) => `${yearHeading(entry.at)}
     <li class="${entry.type}"><button data-edit="${entry.id}">${icon(TYPES[entry.type].icon)}<span>
-      <b>${pick(TYPES[entry.type].name)}, ${formatDay(entry.at)} ${timeOf(entry)}${entry.example ? ` <i class="tag">${text('example')}</i>` : ''}</b>
+      <b>${pick(TYPES[entry.type].name)}, ${formatDay(entry.at)}, ${timeOf(entry)}${entry.example ? ` <i class="tag">${text('example')}</i>` : ''}</b>
       <span>${escape(summary(entry))}</span></span></button></li>`).join('');
   return `
     ${filter.open ? `<p class="small" role="status">${fill('found', list.length, entries.length)}</p>` : ''}
@@ -210,7 +219,7 @@ function deletedHtml() {
   <div class="top"><h1>${text('recentlyDeleted')}</h1><p class="small">${text('deletedHint')}</p></div>
   <main>
     ${list.length ? `<ul class="log still">${list.map((entry) => `
-      <li class="${entry.type}">${icon(TYPES[entry.type].icon)}<span><b>${pick(TYPES[entry.type].name)}, ${formatDay(entry.at)} ${timeOf(entry)}</b>
+      <li class="${entry.type}">${icon(TYPES[entry.type].icon)}<span><b>${pick(TYPES[entry.type].name)}, ${formatDay(entry.at)}, ${timeOf(entry)}</b>
         <span>${escape(summary(entry))}</span><small>${fill('deletedAt', formatTime(entry.deletedAt))}</small></span>
         <button class="plain" data-back="${entry.id}">${text('bringBack')}</button></li>`).join('')}</ul>` : `<p>${text('deletedNone')}</p>`}
     ${list.length > 1 ? `<button class="plain" data-action="bringAllBack">${text('bringAllBack')}</button>` : ''}
@@ -218,14 +227,62 @@ function deletedHtml() {
   <div class="foot"><button class="back" data-action="home">${text('back')}</button></div>`;
 }
 
-let statsMonths = 6;
-function statsHtml() {
+// ---- The period, the same for the statistics and the report ----
+
+const PERIOD = 'eddy-period';
+let period = { months: 6, from: '', to: '' }; // see periodOf()
+try {
+  const saved = JSON.parse(localStorage.getItem(PERIOD));
+  if (saved && (saved.months || saved.from)) period = { ...period, ...saved };
+} catch {
+  // Unreadable: keep the one above.
+}
+const keepPeriod = () => localStorage.setItem(PERIOD, JSON.stringify(period));
+
+function periodHtml() {
+  const today = isoDay(Date.now());
+  const button = (n, name) => `<button data-months="${n}" aria-pressed="${period.months === n}">${name}</button>`;
+  const day = (id, name, value) => `<label>${name}<input type="date" id="period-${id}" data-period="${id}" value="${value}" max="${today}" required></label>`;
+  return `
+    <div class="seg even" role="group" aria-label="${text('period')}">${[3, 6, 12].map((n) => button(n, fill('monthsBack', n))).join('')}${button(0, text('ownPeriod'))}</div>
+    ${period.months ? `<p class="small">${fill('monthsHint', period.months)}</p>` : `<div class="dates">${day('from', text('from'), period.from)}${day('to', text('until'), period.to || today)}</div>`}`;
+}
+
+function setMonths(months) {
+  // The own period begins as the one that was showing.
+  period = months ? { ...period, months } : { months, from: isoDay(periodOf(period, Date.now()).from), to: period.months ? '' : period.to };
+  keepPeriod();
+  document.activeElement.blur(); // a date on an iPhone stays active when a button is tapped
+  redraw();
+}
+
+// While a date is being typed it can be empty, or in the year 2.
+function setDay(input) {
+  if (!input.value || input.value < '1900') return;
+  period[input.dataset.period] = input.dataset.period === 'to' && input.value >= isoDay(Date.now()) ? '' : input.value;
+  keepPeriod();
+  if (view === 'stats') updateStats();
+}
+
+function chartsHtml() {
   const now = Date.now();
+  const invented = !SERVER && !entries.length;
+  return `${invented ? `<p class="small">${text('sourceDemo')}: ${text('sourceNone')}</p>` : ''}${statisticsHtml(invented ? demoEntries(now) : entries, periodOf(period, now), now)}`;
+}
+
+// Only the charts, so that a date that is being chosen stays open.
+function updateStats() {
+  app.querySelector('#charts').innerHTML = chartsHtml();
+  showNewest(app);
+  drawn.html = statsHtml();
+}
+
+function statsHtml() {
   return `
   <div class="top"><h1>${text('statistics')}</h1></div>
   <main>
-    <div class="seg" role="group" aria-label="${text('period')}">${[3, 6, 12].map((n) => `<button data-months="${n}" aria-pressed="${statsMonths === n}">${fill('monthsBack', n)}</button>`).join('')}</div>
-    ${!SERVER && !entries.length ? `<p class="small">${text('sourceDemo')}: ${text('sourceNone')}</p>${statisticsHtml(demoEntries(now), statsMonths, now)}` : statisticsHtml(entries, statsMonths, now)}
+    ${periodHtml()}
+    <div id="charts">${chartsHtml()}</div>
   </main>
   <div class="foot"><button class="back" data-action="config">${text('back')}</button></div>`;
 }
@@ -249,11 +306,9 @@ const configHtml = () => `
 // ---- Report ----
 
 const REPORT = 'eddy-report';
-const LIMITS = { showMonths: [1, 12], meanMonths: [1, 24] };
 const report = {
   layout: 'list', seizure: true, toilet: false, note: true, notes: true,
   table: true, charts: true, trend: true, link: true,
-  showMonths: 3, meanMonths: 6,
 };
 try {
   const saved = JSON.parse(localStorage.getItem(REPORT));
@@ -270,26 +325,19 @@ function reportHtml() {
   const check = (key, name) => `
     <button class="opt" role="checkbox" data-toggle="${key}" aria-checked="${report[key]}"><span>${name}</span><span class="box"></span></button>`;
   const layout = (key, name) => `<button class="pick" data-layout="${key}" aria-pressed="${report.layout === key}">${icon(key)}<span>${name}</span></button>`;
-  const stepper = (key) => {
-    const [least, most] = LIMITS[key];
-    const button = (by, sign, name, end) => `<button data-stepper="${key}" data-by="${by}" aria-label="${text(key)}: ${name}" ${report[key] === end ? 'disabled' : ''}>${sign}</button>`;
-    return `
-    <div class="stepper"><span>${text(key)}<small>${text(`${key}Hint`)}</small></span>
-      ${button(-1, '−', text('fewer'), least)}<output>${report[key]}</output>${button(1, '+', text('greater'), most)}</div>`;
-  };
   const source = (key, name, off) => `<button data-source="${key}" aria-pressed="${reportSource === key}" ${off ? 'disabled' : ''}>${name}</button>`;
   const noOwn = !ownEntries().length;
   return `
   <div class="top"><h1>${text('report')}</h1><p class="small">${text('blankHint')}</p></div>
   <main>
+    <h2>${text('period')}</h2>
+    ${periodHtml()}
     <div class="grid c2">${layout('list', text('layoutList'))}${layout('calendar', text('layoutCalendar'))}</div>
     <h2>${text('include')}</h2>
     ${Object.entries(TYPES).map(([type, t]) => check(type, type === 'note' ? text('separateNotes') : pick(t.name))).join('')}
     ${check('notes', `${text('entryNotes')}<small>${text('notesHint')}</small>`)}
-    ${stepper('showMonths')}
     <h2>${text('statistics')}</h2>
     ${['table', 'charts', 'trend', 'link'].map((key) => check(key, text('parts')[key])).join('')}
-    ${stepper('meanMonths')}
     ${SERVER ? '' : `<h2>${text('source')}</h2>
     <div class="seg">${source('demo', text('sourceDemo'))}${source('own', text('sourceOwn'), noOwn)}</div>`}
     ${noOwn ? `<p class="small">${text('sourceNone')}</p>` : ''}
@@ -334,17 +382,14 @@ async function handOut(file, how) {
   toast(fill('fileSaved', file.name));
 }
 
-function dated(name, now) {
-  const d = new Date(now);
-  return `${name}-${[d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-')}`;
-}
+const dated = (name, now) => `${name}-${isoDay(now)}`;
 
 async function createReport(button) {
   const now = Date.now();
   const demo = reportSource === 'demo';
   let file;
   try {
-    const bytes = buildReport(demo ? demoEntries(now) : ownEntries(), report, { now, demo });
+    const bytes = buildReport(demo ? demoEntries(now) : ownEntries(), { ...report, period }, { now, demo });
     file = new File([bytes], `${dated(text('fileName'), now)}.pdf`, { type: 'application/pdf' });
   } catch (error) {
     console.error(error);
@@ -430,6 +475,7 @@ function render() {
     drawn.html = SCREENS[view]();
     app.innerHTML = drawn.html;
     showWaiting();
+    if (view === 'stats') showNewest(app);
     return;
   }
   const fields = TYPES[form.type].steps[form.step].fields;
@@ -601,16 +647,12 @@ app.addEventListener('click', (event) => {
     most = PAGE;
     button.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === button));
     updateList();
-  } else if (data.months) { statsMonths = +data.months; render(); }
+  } else if (data.months) setMonths(+data.months);
   else if (data.back) bringBack(deleted.filter((entry) => entry.id === data.back));
   else if (data.sheet) { sheet.options[data.sheet] = !sheet.options[data.sheet]; redraw(); }
   else if (data.unimport) remove(entries.filter((entry) => String(entry.import) === data.unimport), text('removed'));
   else if (data.source) { reportSource = data.source; reportChanged(); }
-  else if (data.stepper) {
-    const [least, most] = LIMITS[data.stepper];
-    report[data.stepper] = Math.max(least, Math.min(most, report[data.stepper] + +data.by));
-    reportChanged();
-  } else if (data.new) openForm({ type: data.new, step: 0, at: null, values: {}, original: null, durationTouched: false });
+  else if (data.new) openForm({ type: data.new, step: 0, at: null, values: {}, original: null, durationTouched: false });
   else if (data.edit) {
     const original = entries.find((e) => e.id === data.edit);
     openForm({ type: original.type, step: 0, at: original.at, values: { ...original.values }, original, durationTouched: true });
@@ -636,6 +678,7 @@ app.addEventListener('submit', (event) => {
 });
 
 app.addEventListener('input', (event) => {
+  if (event.target.dataset.period) return setDay(event.target);
   if (view === 'config') return devices.typed(event.target);
   if (event.target.id === 'search') {
     filter.words = event.target.value;
@@ -666,6 +709,10 @@ function redraw() {
     if (entries.length) updateList();
     return;
   }
+  if (document.activeElement.dataset.period) {
+    if (view === 'stats') updateStats();
+    return;
+  }
   if (held) {
     redrawAfter = true;
     return;
@@ -689,6 +736,10 @@ async function showFresh() {
 }
 // What was deleted leaves its list after a while, also when nothing else happens.
 setInterval(() => { if (!document.hidden && LIVE.includes(view)) redraw(); }, 30000);
+app.addEventListener('focusout', ({ target }) => {
+  const kept = target.dataset.period && (period[target.dataset.period] || isoDay(Date.now()));
+  if (kept && target.value !== kept) target.value = kept; // left empty, or in the future
+});
 app.addEventListener('focusout', (event) => { if (event.target.id === 'search') setTimeout(() => { if (view === 'home') redraw(); }, 300); });
 startCharts(app);
 

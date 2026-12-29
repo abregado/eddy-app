@@ -172,7 +172,7 @@ The other way is to use a router of your own that allows exceptions.
    ```yaml
    services:
      eddy:
-       image: ghcr.io/abregado/eddy-app:0.3.0
+       image: ghcr.io/abregado/eddy-app:1.0.0
        container_name: eddy
        restart: unless-stopped
        ports:
@@ -192,7 +192,7 @@ The other way is to use a router of your own that allows exceptions.
    <img src="images/nas-create-project.png" width="600" alt="Creating the project with its name, path and pasted text">
 
 4. Check two lines:
-   - `image`: replace `0.3.0` with the newest version from the [release page](https://github.com/abregado/eddy-app/releases/latest).
+   - `image`: replace `1.0.0` with the newest version from the [release page](https://github.com/abregado/eddy-app/releases/latest).
    - `volumes`: if your folder is somewhere else, change the part before `:/data`.
 5. Click **Next**. Skip the settings for the web portal, then finish and start the project.
 
@@ -315,27 +315,31 @@ This works on every connected device, not only on the one that deleted the entry
 
 ### Find entries
 
-Tap the magnifying glass beside **Recent entries**. You can search the notes, and show only one kind of entry or only the last days. Tap the magnifying glass again to see everything.
+Tap the magnifying glass beside **Recent entries**. You can search the notes, and show only one kind of entry or only one period, from today up to the last 12 months. Tap the magnifying glass again to see everything.
+
+In the list, a heading with the year shows where an earlier year begins.
 
 ### Statistics
 
-**Config > Statistics** shows the seizures per month, their mean length and the time of day. Tap a bar for details. The means only count full months.
+**Config > Statistics** shows the seizures per month, their mean length and the time of day. Choose the last 3, 6 or 12 months, or tap **Custom** and enter two dates. Tap a bar for details. If a long period does not fit on the screen, slide the charts sideways.
+
+The mean number per month only counts full months. The mean length counts all seizures in the period.
 
 <img src="images/en-14-search.png" width="260" alt="Searching the notes"> <img src="images/en-15-statistics.png" width="260" alt="Statistics with a bar chart of seizures per month">
 
 ### PDF report
 
 1. Tap **Config > Report (PDF)**.
-2. Choose list or calendar, the kinds of entries, the period and the statistics.
+2. Choose the period, list or calendar, the kinds of entries and the statistics. The period is the same as under **Statistics**: if you change it in one place, it changes in both.
 3. Tap **Save** or **Share**. In the installed app on the iPhone, both open the share menu. To save the report there, choose **Save to Files**.
 
 Name, date of birth and other personal details stay blank, so that you can fill them in by hand.
 
 ### Import and export a spreadsheet
 
-Eddy can take seizures and notes from a spreadsheet, for example from Numbers. The table needs a heading row with these columns: `Datum` (date), `Uhrzeit` (time), `Dauer` (length), `Anfallsart` (kind of seizure) and `Symptome/Besonderheiten/Bemerkungen` (remarks). A row with only a date, a time and remarks becomes a note. A row of the kind `Aura` becomes a seizure with "Aura" in the note, without big or small.
+Eddy can take seizures and notes from a spreadsheet, for example from Numbers. The table needs a heading row with these columns: `Datum` (date), `Uhrzeit` (time), `Dauer` (length), `Anfallsart` (kind of seizure) and `Symptome/Besonderheiten/Bemerkungen` (remarks). A row with only a date, a time and remarks becomes a note. A row of the kind `Aura` becomes a seizure with "Aura" in the note, without big or small. If the length is missing, it stays open.
 
-1. In Numbers, export the spreadsheet as **CSV**.
+1. In Numbers, export the spreadsheet as **CSV**. On a Mac, this is in the **File** menu.
 2. In Eddy, open **Config** and tap **Import and export** under **Data**.
 3. Tap **Choose the CSV file**. Eddy shows a preview. Nothing has been saved yet.
 4. Check the dates and entries in the preview, then tap **Import** at the bottom.
@@ -347,7 +351,7 @@ Eddy can take seizures and notes from a spreadsheet, for example from Numbers. T
 - **Rows that cannot be read** are listed with their number. Correct them in the spreadsheet and choose the file again.
 - **To undo an import**, open **Config > Import and export** and tap **Delete these entries**. A restore cannot undo an import.
 
-Under **Save as a spreadsheet**, you can export all seizures and notes. Toilet entries are not included, so this does not replace a [backup](#9-backup).
+Under **Save as a spreadsheet**, you can export all seizures and notes with the same columns. Toilet entries are not included, so this does not replace a [backup](#9-backup).
 
 ## 8. Away from home
 
@@ -374,7 +378,7 @@ Eddy saves a complete copy of its data to `docker/eddy/backups`:
 | `before-update` | Before an update | The last 10 |
 | `before-restore` | Before a restore | The last 10 |
 
-A file name looks like this: `eddy-2027-01-15-0300-nightly-v0.3.0.db`. It holds the date, the time, the reason and the version of Eddy.
+A file name looks like this: `eddy-2027-01-15-0300-nightly-v1.0.0.db`. It holds the date, the time, the reason and the version of Eddy.
 
 If a backup fails, Eddy reports it on the home screen of the phones.
 
@@ -467,7 +471,7 @@ Eddy never updates itself. You decide when. In **Config > Version**, tap **Check
 4. Open the **YAML Configurations** tab and change **only the version number** at the end of this line:
 
    ```yaml
-   image: ghcr.io/abregado/eddy-app:0.3.0
+   image: ghcr.io/abregado/eddy-app:1.0.0
    ```
 
    <img src="images/nas-yaml.png" width="800" alt="The YAML Configurations tab in Container Manager">

@@ -9,6 +9,21 @@ export function monthStart(time, offset = 0) {
   return new Date(d.getFullYear(), d.getMonth() + offset, 1).getTime();
 }
 const dayStart = (time) => new Date(time).setHours(0, 0, 0, 0);
+const nextDay = (time) => new Date(time).setHours(24, 0, 0, 0);
+
+// A day as the date inputs write it: 2026-12-29
+export const isoDay = (time) => {
+  const d = new Date(time);
+  return [String(d.getFullYear()).padStart(4, '0'), ...[d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0'))].join('-');
+};
+
+// From when until when. choice: { months } for that many full months and the current one,
+// or { months: 0, from, to } with two days that both count. Without `to` it goes on until today.
+export function periodOf({ months, from, to }, now) {
+  if (months) return { from: monthStart(now, -months), to: nextDay(now) };
+  const days = [from, to || isoDay(now)].map((day) => new Date(`${day}T00:00`).getTime()).sort((a, b) => a - b);
+  return { from: days[0], to: Math.min(nextDay(days[1]), nextDay(now)) };
+}
 
 // Mean, sample standard deviation and variation (standard deviation divided by mean).
 export function spread(values) {
@@ -74,60 +89,52 @@ function monthRow(seizures, start, partial) {
   const lengths = lengthsOf(own);
   const big = own.filter((e) => e.values.size === 'big').length;
   const small = own.filter((e) => e.values.size === 'small').length;
-  return { start, end, partial, lengths, big, small, unknown: own.length - big - small, count: own.length, length: spread(lengths) };
+  return { start, end, partial, big, small, unknown: own.length - big - small, count: own.length, length: spread(lengths) };
 }
 
-// Everything the report says about seizures. months: how many full calendar months the mean covers.
-// The current month is unfinished, so it is shown but never counted. The same goes for months from before
-// the logging began, and for the month in which it began, unless that was on the first day.
-export function analyse(entries, months, now) {
-  const seizures = entries.filter((e) => e.type === 'seizure' && e.at <= now);
+export const RECENT_MONTHS = 6;
+
+// Everything the report and the statistics screen say about seizures from period.from until just before period.to.
+// The mean number per month counts full months only: not the current one, not one that the period cuts off, and not
+// the one in which the logging began, unless that was on the first day. The length counts every seizure of the period.
+export function analyse(entries, period, now) {
   const first = entries.length ? Math.min(...entries.map((e) => e.at)) : now;
-  const firstFull = dayStart(first) === monthStart(first) ? monthStart(first) : monthStart(first, 1);
-  const full = [];
-  for (let i = -months; i < 0; i++) {
-    const start = monthStart(now, i);
-    if (start >= firstFull) full.push(monthRow(seizures, start, false));
+  const from = Math.max(period.from, dayStart(first));
+  const { to } = period;
+  const seizures = entries.filter((e) => e.type === 'seizure' && e.at >= from && e.at < to && e.at <= now);
+  const rows = [];
+  for (let start = monthStart(from); start < to && from < to; start = monthStart(start, 1)) {
+    const end = monthStart(start, 1);
+    rows.push(monthRow(seizures, start, start < from || end > to || end > now));
   }
-  const weeks = [];
-  if (full.length) {
-    const from = full[0].start;
-    const days = Math.round((monthStart(now) - from) / DAY);
-    for (let i = 0; i < Math.floor(days / 7); i++) weeks.push([]);
-    for (const e of seizures) {
-      if (e.at >= from) weeks[Math.floor(Math.round((dayStart(e.at) - from) / DAY) / 7)]?.push(e);
-    }
-  }
+  const full = rows.filter((row) => !row.partial);
+
+  const weeks = Array.from({ length: Math.max(0, Math.floor(Math.round((to - from) / DAY) / 7)) }, () => []);
+  for (const e of seizures) weeks[Math.floor(Math.round((dayStart(e.at) - from) / DAY) / 7)]?.push(e);
   // Only weeks with a seizure have a length to compare.
   const link = weeks.filter((week) => lengthsOf(week).length).map((week) => [week.length, mean(lengthsOf(week))]);
+
+  const trendOf = (months) => ({
+    months,
+    count: fitLine(months.map((row, i) => [i, row.count])),
+    length: fitLine(months.map((row, i) => [i, row.length.mean]).filter(([, y]) => y != null)),
+  });
+  // A period in several years also gets a look at its last months alone.
+  const years = rows.length ? new Date(rows.at(-1).start).getFullYear() - new Date(rows[0].start).getFullYear() : 0;
   return {
-    full,
-    current: monthRow(seizures, monthStart(now), true),
+    rows, full, seizures,
     count: spread(full.map((row) => row.count)),
-    length: spread(full.flatMap((row) => row.lengths)),
-    countTrend: fitLine(full.map((row, i) => [i, row.count])),
-    lengthTrend: fitLine(full.map((row, i) => [i, row.length.mean]).filter(([, y]) => y != null)),
+    length: spread(lengthsOf(seizures)),
+    trends: [...(years && full.length > RECENT_MONTHS ? [trendOf(full.slice(-RECENT_MONTHS))] : []), trendOf(full)],
+    ahead: full.length > 0 && full.at(-1).end === monthStart(now), // only then is a forecast about the future
     link, correlation: correlate(link),
   };
 }
 
-// What the statistics screen shows: every month since the logging began, up to `months` full ones and the current one.
-// The means count full months only, like in the report. Until there is one, the length is the mean of everything.
-export function overview(entries, months, now) {
-  const { full, count, length } = analyse(entries, months, now);
-  const seizures = entries.filter((e) => e.type === 'seizure' && e.at <= now);
-  const first = entries.length ? Math.min(...entries.map((e) => e.at)) : now;
-  const rows = [];
-  for (let i = -months; i <= 0; i++) {
-    const start = monthStart(now, i);
-    if (monthStart(start, 1) > first) rows.push(full.find((row) => row.start === start) ?? monthRow(seizures, start, true));
-  }
-  const shown = seizures.filter((e) => e.at >= rows[0].start);
-  const timed = shown.filter((e) => !e.values.timeUnknown);
+// The hours of the day, for the statistics screen.
+export function hoursOf(seizures) {
+  const timed = seizures.filter((e) => !e.values.timeUnknown);
   const hours = Array(24).fill(0);
   for (const e of timed) hours[new Date(e.at).getHours()]++;
-  return {
-    rows, count, length: full.length ? length : spread(rows.flatMap((row) => row.lengths)),
-    hours, untimed: shown.length - timed.length, onlyPartial: !full.length,
-  };
+  return { hours, untimed: seizures.length - timed.length };
 }

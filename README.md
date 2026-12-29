@@ -7,7 +7,7 @@ A logbook that parents can fill in with one hand. It comes in two forms, made fr
 
 Plain JavaScript and CSS, no build step and no libraries.
 
-How to install and use Eddy on a Synology NAS is in the manual, in [German](manual/anleitung.md) and [English](manual/manual.md). From version 0.3.0 on, it is also at https://abregado.github.io/eddy-app/manual/.
+How to install and use Eddy on a Synology NAS is in the manual, in [German](manual/anleitung.md) and [English](manual/manual.md). From version 1.0.0 on, it is also at https://abregado.github.io/eddy-app/manual/.
 
 ## Run it locally
 
@@ -76,8 +76,8 @@ The manual is written in `manual/anleitung.md` and `manual/manual.md`. Both have
 | Stage | Where | Version |
 | --- | --- | --- |
 | 1. Quick check | Your PC, with `npm start` | None needed |
-| 2. Test version | Your own NAS, with made-up entries only | `0.3.0-beta.1`, then `0.3.0-beta.2` and so on |
-| 3. Release | Everybody's NAS | `0.3.0` |
+| 2. Test version | Your own NAS, with made-up entries only | `1.1.0-beta.1`, then `1.1.0-beta.2` and so on |
+| 3. Release | Everybody's NAS | `1.1.0` |
 
 A tag starts `.github/workflows/server.yml`, which runs all tests and publishes the container only if they pass. Never move a tag that was published. If the tests failed, nothing was published: delete the tag, fix the problem and tag again.
 
@@ -90,10 +90,10 @@ Run `npm start` and `npm test` in `server/`, see [Run the server locally](#run-t
 ### 2. Try a test version on your NAS
 
 1. If the database layout has to change, add a migration at the end of `server/src/migrations.js`. Never edit one that was released.
-2. Set `version` in `server/package.json` to the next test version, such as `0.3.0-beta.1`.
-3. Run `npm run sample -- --replace` in `server/`. It saves a sample database, and every later version is tested against it. All test versions of 0.3.0 share the sample of 0.3.0.
-4. Commit, create the tag and push **only the tag**: `git tag v0.3.0-beta.1` and `git push origin v0.3.0-beta.1`. The tag takes its commits along.
-5. When the workflow is done, set the version in the project in Container Manager to `0.3.0-beta.1` and build it again, as in a normal update.
+2. Set `version` in `server/package.json` to the next test version, such as `1.1.0-beta.1`.
+3. Run `npm run sample -- --replace` in `server/`. It saves a sample database, and every later version is tested against it. All test versions of 1.1.0 share the sample of 1.1.0.
+4. Commit, create the tag and push **only the tag**: `git tag v1.1.0-beta.1` and `git push origin v1.1.0-beta.1`. The tag takes its commits along.
+5. When the workflow is done, set the version in the project in Container Manager to `1.1.0-beta.1` and build it again, as in a normal update.
 
 GitHub marks test versions as pre-releases, so **Check for updates** never offers them. The web manual does not change either.
 
@@ -109,11 +109,12 @@ Do this once with the last test version before every release that has a new migr
 
 ### 3. Publish the release
 
-1. Set `version` in `server/package.json` to `0.3.0`. Apart from this and the manual, release the same code as the last test version.
+1. Set `version` in `server/package.json` to `1.1.0`. Apart from this and the manual, release the same code as the last test version.
 2. Put the new version into the `image` lines of both manuals and run `npm run manual publish` in `server/`. It stops if the versions differ.
-3. Commit, create the tag and push both together: `git tag v0.3.0` and `git push origin main v0.3.0`.
+3. Commit, create the tag and push **only the tag**: `git tag v1.1.0` and `git push origin v1.1.0`. This tests everything and publishes the container.
+4. When the workflow is done, push the rest: `git push origin main`. This publishes the demo and the web manual. In this order, they never show a version whose tests failed.
 
-This publishes the container, the demo and the web manual. For a release, the tests also check that the web manual is there and up to date. From then on, **Check for updates** offers the version to everybody, and there can be no more test versions of it.
+For a release, the tests also check that the web manual is there and up to date. From then on, **Check for updates** offers the version to everybody, and there can be no more test versions of it.
 
 ## The data folder on the NAS
 

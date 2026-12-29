@@ -27,6 +27,7 @@ for (const [installed, released, offered] of [
   ['0.9.0', '0.10.0', true],
   ['0.3.0-beta.1', '0.2.0', false], // never the way back
   ['0.3.0-beta.10', '0.3.0', true],
+  ['0.3.0-beta.3', '1.0.0', true],
   ['0.4.0-beta.1', '0.3.1', false],
 ]) {
   test(`${installed} ${offered ? 'is offered' : 'is not offered'} ${released} as an update`, async (t) => {
