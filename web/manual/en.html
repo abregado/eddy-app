@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<!-- Made by manual/build.js. Edit the files in manual/ instead. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Eddy on a Synology NAS</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="manual.css">
+<script src="manual.js" defer></script>
+<link rel="alternate" hreflang="de" href="de.html">
+</head>
+<body data-copy="Copy" data-copied="Copied">
+<header>
+<a class="home" href="en.html"><img src="icon.png" width="32" height="32" alt="">Eddy</a>
+<a class="to-contents" href="#contents">Contents</a>
+<a href="../">Demo</a>
+<a href="de.html" lang="de" hreflang="de">Deutsch</a>
+</header>
+<main>
+<div class="intro">
+<h1 id="eddy-on-a-synology-nas">Eddy on a Synology NAS</h1>
+<p>This manual takes you from an empty NAS to Eddy on your phones, and covers daily use, backups, updates and what to do when something goes wrong. Plan about an hour for the installation.</p>
+</div>
+<nav id="contents" aria-labelledby="contents-title">
+<h2 id="contents-title">Contents</h2>
+<ol>
+<li><a href="#1-how-it-works">How it works</a></li>
+<li><a href="#2-what-you-need">What you need</a></li>
+<li><a href="#3-name-and-certificate-for-the-nas">Name and certificate for the NAS</a></li>
+<li><a href="#4-router">Router</a></li>
+<li><a href="#5-install-eddy">Install Eddy</a></li>
+<li><a href="#6-connect-the-phones">Connect the phones</a></li>
+<li><a href="#7-use-eddy">Use Eddy</a></li>
+<li><a href="#8-away-from-home">Away from home</a></li>
+<li><a href="#9-backup">Backup</a></li>
+<li><a href="#10-restore">Restore</a></li>
+<li><a href="#11-update">Update</a></li>
+<li><a href="#12-when-something-goes-wrong">When something goes wrong</a></li>
+<li><a href="#13-security">Security</a></li>
+</ol>
+</nav>
+<article>
+<p>Replace <code>your-name</code> with your own name everywhere in this manual. Menu names can differ slightly between versions of the NAS and router software. The pictures of the FRITZ!Box show its German menus.</p>
+<h2 id="1-how-it-works">1. How it works</h2>
+<p>Eddy runs on your NAS. Each phone saves an entry on the phone first, then sends it to the NAS. The NAS passes it on to the other phones. You can therefore log an entry without a connection, and it is sent later.</p>
+<p>Eddy can only be reached from your home network or through your VPN. <strong>You do not open any ports in the router.</strong></p>
+<p>The name of the NAS is public, but it points to an address that only works inside your home, such as <code>192.168.178.20</code>. Eddy needs a real name because iPhones only run an app offline if it comes from an address with a valid certificate.</p>
+<h2 id="2-what-you-need">2. What you need</h2>
+<ul>
+<li>A Synology NAS with DSM 7.2 or newer that offers <strong>Container Manager</strong> in the Package Center. Eddy was tested on a DS720+.</li>
+<li>An administrator login for the NAS.</li>
+<li>A free Synology Account. The name of the NAS belongs to it, so keep the login safe.</li>
+<li>Access to the settings of your router.</li>
+<li>A computer in your home network for the installation.</li>
+<li>For use away from home, a VPN into your home network, such as WireGuard on a FRITZ!Box.</li>
+</ul>
+<h2 id="3-name-and-certificate-for-the-nas">3. Name and certificate for the NAS</h2>
+<h3 id="give-the-nas-a-fixed-address">Give the NAS a fixed address</h3>
+<p>In your router, set the NAS to always get the same IP address. On a FRITZ!Box, open <strong>Home Network &gt; Network</strong>, edit the NAS and turn on the option to always assign the same IPv4 address. Write the address down.</p>
+<h3 id="choose-a-name">Choose a name</h3>
+<p>The name must be unique in the world. Two unrelated words and a number work well. <strong>Do not use a family name or your child's name</strong>, because names with a certificate appear in public lists.</p>
+<h3 id="register-the-name">Register the name</h3>
+<ol>
+<li>On the NAS, open <strong>Control Panel &gt; External Access &gt; DDNS</strong> and click <strong>Add</strong>.</li>
+<li>Choose <strong>Synology</strong> as the service provider and enter your name. Sign in to your Synology Account if you are asked to.</li>
+<li>For the external IPv4 address, replace the suggested address with the <strong>local address of the NAS</strong>, such as <code>192.168.178.20</code>. Leave IPv6 empty if you can.</li>
+<li>If you are offered a certificate from Let's Encrypt, accept it.</li>
+<li>Save.</li>
+</ol>
+<p>&quot;The hostname is already used&quot; means that someone else has this name. Choose another one.</p>
+<p>This is the finished entry, with your local address under <strong>External Address</strong>:</p>
+<div class="pictures"><a class="picture" href="images/en-ddns.png" title="Open in full size"><img src="images/en-ddns.png" width="800" height="295" alt="Finished DDNS entry with the name and local address of the NAS" loading="lazy"></a></div>
+<h3 id="check-the-certificate">Check the certificate</h3>
+<p>Open <strong>Control Panel &gt; Security &gt; Certificate</strong>. Your certificate is listed with the name of the NAS and its expiry date:</p>
+<div class="pictures"><a class="picture" href="images/en-certificate.png" title="Open in full size"><img src="images/en-certificate.png" width="800" height="350" alt="List of certificates with name and expiry date" loading="lazy"></a></div>
+<p>Expand it with the arrow on the right. It must cover two names:</p>
+<ul>
+<li><code>your-name.synology.me</code></li>
+<li><code>*.your-name.synology.me</code></li>
+</ul>
+<p>If the second one is missing:</p>
+<ol>
+<li>Click <strong>Add</strong> and choose to replace the existing certificate for this name.</li>
+<li>Choose <strong>Get a certificate from Let's Encrypt</strong> and set it as the default certificate.</li>
+<li>Enter <code>your-name.synology.me</code> as the domain name and your email address.</li>
+<li>Enter <code>*.your-name.synology.me</code> under <strong>Subject Alternative Name</strong>, then finish.</li>
+</ol>
+<p>The certificate is valid for a limited time, and the NAS should renew it by itself. Put a reminder in your calendar for two weeks before the date shown here. If the date has not moved by then, see <a href="#certificate-warning">Certificate warning</a>.</p>
+<h2 id="4-router">4. Router</h2>
+<p>Many routers block public names that point to an address inside the home. This is called <strong>DNS rebind protection</strong>. It is useful, so do not turn it off. Add an exception for these two names instead:</p>
+<div class="code"><pre><code>your-name.synology.me
+eddyapp.your-name.synology.me
+</code></pre></div>
+<div class="table"><table>
+<thead><tr><th>Router</th><th>Does it block?</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>FRITZ!Box, also from 1&amp;1 or cable providers</td><td>Yes</td><td><a href="#fritzbox">Add the exceptions</a></td></tr>
+<tr><td>Telekom Speedport Smart 4, Smart 4 Plus, Pro Plus</td><td>Only if the protection is on</td><td><a href="#telekom-speedport">Check the setting</a></td></tr>
+<tr><td>Vodafone Station</td><td>We found no documented setting</td><td><a href="#test-the-name">Test it</a>, then use the <a href="#if-your-router-has-no-exception">workaround</a> if needed</td></tr>
+<tr><td>o2 HomeBox</td><td>We found no documented setting</td><td><a href="#test-the-name">Test it</a>, then use the <a href="#if-your-router-has-no-exception">workaround</a> if needed</td></tr>
+<tr><td>Others</td><td>Depends</td><td>Look for &quot;DNS rebind&quot; in the settings, or <a href="#test-the-name">test it</a></td></tr>
+</tbody>
+</table></div>
+<h3 id="fritzbox">FRITZ!Box</h3>
+<ol>
+<li>Open <code>http://fritz.box</code> and go to <strong>Home Network &gt; Network &gt; Network Settings</strong>.</li>
+<li>Further down the page, open <strong>Advanced Network Settings</strong> (Erweiterte Netzwerkeinstellungen), then the <strong>DNS filter</strong> tab (DNS-Filter).</li>
+<li>Under <strong>DNS Rebind Protection</strong> (DNS-Rebind-Schutz), click the button to add an exception (Ausnahme hinzufügen) and enter the first name. Repeat this for the second one.</li>
+<li>Click <strong>Apply</strong> (Übernehmen).</li>
+<li>If the name still does not work, restart the FRITZ!Box under <strong>System &gt; Backup &gt; Restart</strong>.</li>
+</ol>
+<p>This is how it looks in FRITZ!OS 8.51. Eddy does not need the filter lists above it:</p>
+<div class="pictures"><a class="picture" href="images/en-fritzbox.png" title="Open in full size"><img src="images/en-fritzbox.png" width="800" height="386" alt="DNS rebind protection of the FRITZ!Box with both names" loading="lazy"></a></div>
+<p>In older versions, the section is called <strong>Additional Settings</strong>. It has no tab, but a text field where you enter each name on its own line.</p>
+<h3 id="telekom-speedport">Telekom Speedport</h3>
+<ol>
+<li>Open <code>http://speedport.ip</code> and go to <strong>Netzwerk &gt; DNS-Rebind-Schutz</strong> (Network &gt; DNS rebind protection).</li>
+<li>If the protection is off, you do not need to change anything.</li>
+<li>If it is on, enter <code>your-name.synology.me</code> as an exception. Use <strong>Weiteren Domänennamen eintragen</strong> to add the second name.</li>
+<li>Click <strong>Speichern</strong> (Save).</li>
+</ol>
+<p>If the Speedport blocks a name, its system messages show the code <code>DRP003</code>.</p>
+<h3 id="test-the-name">Test the name</h3>
+<p>Open the command prompt on Windows, or the Terminal on a Mac, and enter both lines:</p>
+<div class="code"><pre><code>nslookup your-name.synology.me
+nslookup your-name.synology.me 8.8.8.8
+</code></pre></div>
+<p>The first line asks your router, the second one asks a public server.</p>
+<div class="table"><table>
+<thead><tr><th>Result</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Both show the local address of the NAS</td><td>The name works.</td></tr>
+<tr><td>Only the second shows it</td><td>The router blocks the name. Check the exception.</td></tr>
+<tr><td>The second shows another address</td><td>The wrong address is entered under <strong>External Access &gt; DDNS</strong>.</td></tr>
+</tbody>
+</table></div>
+<p>Now open <code>https://your-name.synology.me:5001</code>. The sign-in page of the NAS should appear <strong>without a certificate warning</strong>. If you changed the HTTPS port of the NAS, use yours instead of 5001.</p>
+<h3 id="if-your-router-has-no-exception">If your router has no exception</h3>
+<p>Let the iPhone ask a public name server directly. On every iPhone:</p>
+<ol>
+<li>Open <strong>Settings &gt; Wi-Fi</strong> and tap the <strong>i</strong> beside your home network.</li>
+<li>Tap <strong>Configure DNS</strong> and choose <strong>Manual</strong>.</li>
+<li>Remove the servers listed there and add <code>8.8.8.8</code> and <code>8.8.4.4</code>.</li>
+<li>Tap <strong>Save</strong>.</li>
+</ol>
+<p>This only applies to this Wi-Fi network. Names that only your router knows no longer work on the iPhone there, so open the router by its IP address. The name server belongs to Google, which then sees the names of the sites you open. You can use another public server if it passes the <code>nslookup</code> test above.</p>
+<p>The other way is to use a router of your own that allows exceptions.</p>
+<h2 id="5-install-eddy">5. Install Eddy</h2>
+<h3 id="prepare-the-folders">Prepare the folders</h3>
+<ol>
+<li>Open the <strong>Package Center</strong> and install <strong>Container Manager</strong>. It normally creates a shared folder named <code>docker</code>.</li>
+<li>In <strong>File Station</strong>, open <code>docker</code> and create two folders:
+<ul>
+<li><code>eddy</code> for the data</li>
+<li><code>eddy-project</code> for the settings</li>
+</ul></li>
+<li>Right-click <code>eddy</code>, choose <strong>Properties</strong> and look at the location. It is normally <code>/volume1/docker/eddy</code>. Write it down if yours is different.</li>
+</ol>
+<h3 id="start-the-container">Start the container</h3>
+<ol>
+<li>Open <strong>Container Manager &gt; Project</strong> and click <strong>Create</strong>.</li>
+<li>Enter <code>eddy</code> as the project name. Click <strong>Set Path</strong> and choose the folder <code>docker/eddy-project</code>.</li>
+<li>As the source, choose <strong>Create docker-compose.yml</strong> and paste this text:
+<div class="code"><pre><code>services:
+  eddy:
+    image: ghcr.io/abregado/eddy-app:1.0.0
+    container_name: eddy
+    restart: unless-stopped
+    ports:
+      - &quot;127.0.0.1:8480:8080&quot;
+    volumes:
+      - /volume1/docker/eddy:/data
+    environment:
+      TZ: Europe/Berlin
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, SETUID, SETGID]
+    mem_limit: 256m
+</code></pre></div>
+<div class="pictures"><a class="picture" href="images/nas-create-project.png" title="Open in full size"><img src="images/nas-create-project.png" width="600" height="473" alt="Creating the project with its name, path and pasted text" loading="lazy"></a></div></li>
+<li>Check two lines:
+<ul>
+<li><code>image</code>: replace <code>1.0.0</code> with the newest version from the <a href="https://github.com/abregado/eddy-app/releases/latest">release page</a>.</li>
+<li><code>volumes</code>: if your folder is somewhere else, change the part before <code>:/data</code>.</li>
+</ul></li>
+<li>Click <strong>Next</strong>. Skip the settings for the web portal, then finish and start the project.</li>
+</ol>
+<p>The project should now show as running. In File Station, the file <code>setup-code.txt</code> appears in <code>docker/eddy</code>. It disappears once the first phone is connected. The folder then looks like this:</p>
+<div class="pictures"><a class="picture" href="images/nas-data-folder.png" title="Open in full size"><img src="images/nas-data-folder.png" width="800" height="175" alt="The folder docker/eddy in File Station" loading="lazy"></a></div>
+<h3 id="give-eddy-its-address">Give Eddy its address</h3>
+<ol>
+<li>Open <strong>Control Panel &gt; Login Portal &gt; Advanced &gt; Reverse Proxy</strong> and click <strong>Create</strong>.</li>
+<li>Enter <code>Eddy</code> as the name, and these values:
+<div class="table"><table>
+<thead><tr><th></th><th>Source</th><th>Destination</th></tr></thead>
+<tbody>
+<tr><td>Protocol</td><td><strong>HTTPS</strong></td><td>HTTP</td></tr>
+<tr><td>Hostname</td><td><code>eddyapp.your-name.synology.me</code></td><td><code>localhost</code></td></tr>
+<tr><td>Port</td><td><code>443</code></td><td><code>8480</code></td></tr>
+</tbody>
+</table></div></li>
+<li>Save. The entry appears in the list:
+<div class="pictures"><a class="picture" href="images/en-reverse-proxy.png" title="Open in full size"><img src="images/en-reverse-proxy.png" width="800" height="452" alt="Finished reverse proxy entry" loading="lazy"></a></div></li>
+<li>Open <strong>Control Panel &gt; Security &gt; Certificate &gt; Settings</strong> and check that <code>eddyapp.your-name.synology.me</code> uses the certificate from chapter 3.</li>
+<li>On your computer, open <code>https://eddyapp.your-name.synology.me</code>, without a port number. Eddy should appear without a warning.</li>
+</ol>
+<p>If you see the sign-in page of the NAS instead, go to <a href="#the-nas-sign-in-page-appears">The NAS sign-in page appears</a>.</p>
+<h2 id="6-connect-the-phones">6. Connect the phones</h2>
+<h3 id="install-the-app-on-the-iphone">Install the app on the iPhone</h3>
+<p>Install first, then log. Entries made in Safari do not appear in the installed app.</p>
+<ol>
+<li>Connect the iPhone to your home Wi-Fi and open <code>https://eddyapp.your-name.synology.me</code> <strong>in Safari</strong>.</li>
+<li>Tap the three dots beside the address bar, then <strong>Share</strong>. On older iPhones, the Share button is directly visible: a square with an arrow.</li>
+<li>Choose <strong>Add to Home Screen</strong>. You may have to scroll down.</li>
+<li>Leave <strong>Open as Web App</strong> on and tap <strong>Add</strong>.</li>
+<li>Close Safari. From now on, always open Eddy with its icon on the Home Screen.</li>
+</ol>
+<p>If you used the earlier test version of Eddy, delete it from the Home Screen so that you do not mix them up. Its entries are not moved to the NAS.</p>
+<p>On Android, open the address in Chrome and choose <strong>Add to Home screen</strong> or <strong>Install app</strong> from the menu.</p>
+<h3 id="connect-the-first-phone">Connect the first phone</h3>
+<ol>
+<li>Open Eddy. Under <strong>Connect to the server</strong>, tap <strong>Connect</strong>.</li>
+<li>Enter a name for the phone.</li>
+<li>On the NAS, open <code>docker/eddy/setup-code.txt</code> and enter the code from this file.</li>
+<li>Tap <strong>Connect</strong>. The code can only be used once, and the file disappears.</li>
+</ol>
+<div class="pictures"><a class="picture" href="images/en-1-not-connected.png" title="Open in full size"><img src="images/en-1-not-connected.png" width="260" height="507" alt="Home screen with the Connect button marked" loading="lazy"></a> <a class="picture" href="images/en-2-setup-code.png" title="Open in full size"><img src="images/en-2-setup-code.png" width="260" height="507" alt="Connecting with a name and the setup code" loading="lazy"></a></div>
+<h3 id="connect-every-other-phone">Connect every other phone</h3>
+<p>No code is needed here. A phone that is already connected allows the new one.</p>
+<ol>
+<li><strong>On the new phone:</strong> install Eddy, tap <strong>Connect</strong>, enter a name and tap <strong>Connect</strong> again. A number appears.</li>
+<li><strong>On a connected phone:</strong> Eddy says &quot;A new device wants access&quot;. Tap <strong>Show</strong>.</li>
+<li>Compare the numbers. If they match, tap <strong>Allow</strong>. If you do not know the device, tap <strong>Refuse</strong>.</li>
+</ol>
+<div class="pictures"><a class="picture" href="images/en-3-number.png" title="Open in full size"><img src="images/en-3-number.png" width="260" height="507" alt="The new phone shows a number" loading="lazy"></a> <a class="picture" href="images/en-4-wants-access.png" title="Open in full size"><img src="images/en-4-wants-access.png" width="260" height="507" alt="A connected phone reports the new device" loading="lazy"></a> <a class="picture" href="images/en-5-allow.png" title="Open in full size"><img src="images/en-5-allow.png" width="260" height="507" alt="Allowing the new device" loading="lazy"></a></div>
+<p>A computer is connected in the same way, in its browser.</p>
+<h3 id="what-the-status-at-the-top-means">What the status at the top means</h3>
+<div class="table"><table>
+<thead><tr><th>Beside &quot;Eddy&quot;</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Everything is synced</td><td>All entries are on the NAS.</td></tr>
+<tr><td>Sending …</td><td>Entries are being sent right now.</td></tr>
+<tr><td>Not sent yet: 3</td><td>Three entries are only on this phone. They are sent when the NAS can be reached and Eddy is open.</td></tr>
+<tr><td>Server out of reach</td><td>There is no connection to the NAS. You can keep logging.</td></tr>
+<tr><td>Waiting to be allowed</td><td>Another phone still has to allow this one.</td></tr>
+<tr><td>This device no longer has access</td><td>It was locked out, or a backup was restored. In that case, <a href="#connect-the-phones-again">connect it again</a>.</td></tr>
+</tbody>
+</table></div>
+<p>To fetch new entries right away, pull the home screen down until it says &quot;Refresh&quot;.</p>
+<p><strong>Do not delete Eddy from a phone while it says &quot;Not sent yet&quot;.</strong> Those entries would be lost.</p>
+<h3 id="the-config-screen">The Config screen</h3>
+<p>Tap the gear at the top right of the home screen. This opens <strong>Config</strong>, with the statistics, the PDF report, the language, the devices, the backup, the version, the server address, and the import and export of spreadsheets.</p>
+<div class="pictures"><a class="picture" href="images/en-17-config.png" title="Open in full size"><img src="images/en-17-config.png" width="260" height="507" alt="The Config screen with statistics, report, language and devices" loading="lazy"></a></div>
+<h2 id="7-use-eddy">7. Use Eddy</h2>
+<h3 id="make-an-entry">Make an entry</h3>
+<ol>
+<li>At the bottom of the home screen, tap <strong>Seizure</strong>, <strong>Toilet</strong> or <strong>Note</strong>. A note is just a time and a text.</li>
+<li>Turn the hand of the clock back to when it happened, or tap the time and enter it.</li>
+<li>Go through the questions with <strong>Next</strong>. <strong>Skip</strong> leaves a question open.</li>
+<li>Tap <strong>Save</strong> at the end.</li>
+</ol>
+<p>To dictate a note, tap the text field and then the microphone on the keyboard.</p>
+<h3 id="take-the-time-from-a-picture">Take the time from a picture</h3>
+<p>If you took a photo or a screenshot at the time, Eddy can read the time from it:</p>
+<ol>
+<li>On the clock screen, tap the button with the picture beside the time and choose the picture.</li>
+<li>Check the date and time that Eddy shows, then tap <strong>Next</strong>.</li>
+</ol>
+<p>Eddy does not save or send the picture. Some pictures no longer contain the time, for example after being sent through a messenger. Eddy then tells you and leaves the clock as it was.</p>
+<div class="pictures"><a class="picture" href="images/en-11-home.png" title="Open in full size"><img src="images/en-11-home.png" width="260" height="507" alt="Home screen with entries and the three buttons at the bottom" loading="lazy"></a> <a class="picture" href="images/en-12-clock.png" title="Open in full size"><img src="images/en-12-clock.png" width="260" height="507" alt="Clock screen with the picture button marked" loading="lazy"></a></div>
+<h3 id="correct-or-delete-an-entry">Correct or delete an entry</h3>
+<p>To correct an entry, tap it in the list, go through the questions and save. To delete it, tap it and then <strong>Delete</strong> at the top right.</p>
+<p>Right after deleting, you can tap <strong>Undo</strong>. For one hour, you can also bring the entry back like this:</p>
+<ol>
+<li>On the home screen, tap <strong>Recently deleted</strong>. The button is only there if something was deleted in the last hour.</li>
+<li>Tap <strong>Bring back</strong> beside the entry.</li>
+</ol>
+<p>This works on every connected device, not only on the one that deleted the entry. After an hour, you have to enter it again.</p>
+<div class="pictures"><a class="picture" href="images/en-13-deleted.png" title="Open in full size"><img src="images/en-13-deleted.png" width="260" height="507" alt="The list of recently deleted entries with the Bring back button" loading="lazy"></a></div>
+<h3 id="find-entries">Find entries</h3>
+<p>Tap the magnifying glass beside <strong>Recent entries</strong>. You can search the notes, and show only one kind of entry or only one period, from today up to the last 12 months. Tap the magnifying glass again to see everything.</p>
+<p>In the list, a heading with the year shows where an earlier year begins.</p>
+<h3 id="statistics">Statistics</h3>
+<p><strong>Config &gt; Statistics</strong> shows the seizures per month, their mean length and the time of day. Choose the last 3, 6 or 12 months, or tap <strong>Custom</strong> and enter two dates. Tap a bar for details. If a long period does not fit on the screen, slide the charts sideways.</p>
+<p>The mean number per month only counts full months. The mean length counts all seizures in the period.</p>
+<div class="pictures"><a class="picture" href="images/en-14-search.png" title="Open in full size"><img src="images/en-14-search.png" width="260" height="507" alt="Searching the notes" loading="lazy"></a> <a class="picture" href="images/en-15-statistics.png" title="Open in full size"><img src="images/en-15-statistics.png" width="260" height="507" alt="Statistics with a bar chart of seizures per month" loading="lazy"></a></div>
+<h3 id="pdf-report">PDF report</h3>
+<ol>
+<li>Tap <strong>Config &gt; Report (PDF)</strong>.</li>
+<li>Choose the period, list or calendar, the kinds of entries and the statistics. The period is the same as under <strong>Statistics</strong>: if you change it in one place, it changes in both.</li>
+<li>Tap <strong>Save</strong> or <strong>Share</strong>. In the installed app on the iPhone, both open the share menu. To save the report there, choose <strong>Save to Files</strong>.</li>
+</ol>
+<p>Name, date of birth and other personal details stay blank, so that you can fill them in by hand.</p>
+<h3 id="import-and-export-a-spreadsheet">Import and export a spreadsheet</h3>
+<p>Eddy can take seizures and notes from a spreadsheet, for example from Numbers. The table needs a heading row with these columns: <code>Datum</code> (date), <code>Uhrzeit</code> (time), <code>Dauer</code> (length), <code>Anfallsart</code> (kind of seizure) and <code>Symptome/Besonderheiten/Bemerkungen</code> (remarks). A row with only a date, a time and remarks becomes a note. A row of the kind <code>Aura</code> becomes a seizure with &quot;Aura&quot; in the note, without big or small. If the length is missing, it stays open.</p>
+<ol>
+<li>In Numbers, export the spreadsheet as <strong>CSV</strong>. On a Mac, this is in the <strong>File</strong> menu.</li>
+<li>In Eddy, open <strong>Config</strong> and tap <strong>Import and export</strong> under <strong>Data</strong>.</li>
+<li>Tap <strong>Choose the CSV file</strong>. Eddy shows a preview. Nothing has been saved yet.</li>
+<li>Check the dates and entries in the preview, then tap <strong>Import</strong> at the bottom.</li>
+</ol>
+<div class="pictures"><a class="picture" href="images/en-16-import.png" title="Open in full size"><img src="images/en-16-import.png" width="260" height="507" alt="Preview of an import with a row that has no time" loading="lazy"></a></div>
+<ul>
+<li><strong>Importing the same file again</strong> adds nothing twice. You can keep using the spreadsheet and import it again later.</li>
+<li><strong>Rows without a time</strong> are only imported if you tick <strong>Without a time</strong>. They then appear at 0:00.</li>
+<li><strong>Rows that cannot be read</strong> are listed with their number. Correct them in the spreadsheet and choose the file again.</li>
+<li><strong>To undo an import</strong>, open <strong>Config &gt; Import and export</strong> and tap <strong>Delete these entries</strong>. A restore cannot undo an import.</li>
+</ul>
+<p>Under <strong>Save as a spreadsheet</strong>, you can export all seizures and notes with the same columns. Toilet entries are not included, so this does not replace a <a href="#9-backup">backup</a>.</p>
+<h2 id="8-away-from-home">8. Away from home</h2>
+<p>Without a VPN, Eddy still works away from home, but it only sends entries once you are back. With a VPN, entries reach the other phones from anywhere.</p>
+<ol>
+<li>Set up WireGuard on the iPhone. On a FRITZ!Box, this is under <strong>Internet &gt; Permit Access &gt; VPN (WireGuard)</strong>.</li>
+<li>Turn <strong>Wi-Fi off</strong> on the iPhone, so that it uses mobile data.</li>
+<li>Turn on the VPN and open Eddy. Add an entry. It should say &quot;Everything is synced&quot;.</li>
+</ol>
+<p>Do this test before you rely on it.</p>
+<p><strong>If it only fails in one particular Wi-Fi network</strong>, both networks probably use the same addresses. Almost every FRITZ!Box uses <code>192.168.178.x</code>. If your home does too, a phone in your grandparents' Wi-Fi may look for the NAS there. Your entries stay on the phone and are sent later. To solve it for good, change the address range of your home network, for example to <code>192.168.47.x</code>. Afterwards, the fixed address of the NAS, the address under <strong>External Access &gt; DDNS</strong> and the WireGuard profiles must be changed too. This is easiest before you install Eddy.</p>
+<h2 id="9-backup">9. Backup</h2>
+<h3 id="what-eddy-does-by-itself">What Eddy does by itself</h3>
+<p>Eddy saves a complete copy of its data to <code>docker/eddy/backups</code>:</p>
+<div class="table"><table>
+<thead><tr><th>Name contains</th><th>When</th><th>How many are kept</th></tr></thead>
+<tbody>
+<tr><td><code>nightly</code></td><td>Every day after 3 am. If the NAS was off, when it starts again.</td><td>The last 14, and the last one of each month for 12 months</td></tr>
+<tr><td><code>manual</code></td><td>When you tap <strong>Back up now</strong></td><td>The last 10</td></tr>
+<tr><td><code>before-update</code></td><td>Before an update</td><td>The last 10</td></tr>
+<tr><td><code>before-restore</code></td><td>Before a restore</td><td>The last 10</td></tr>
+</tbody>
+</table></div>
+<p>A file name looks like this: <code>eddy-2027-01-15-0300-nightly-v1.0.0.db</code>. It holds the date, the time, the reason and the version of Eddy.</p>
+<p>If a backup fails, Eddy reports it on the home screen of the phones.</p>
+<h3 id="back-up-now">Back up now</h3>
+<ol>
+<li>In Eddy, open <strong>Config</strong>.</li>
+<li>Under <strong>Backup</strong>, tap <strong>Back up now</strong>. &quot;Backed up&quot; appears below the button.</li>
+</ol>
+<div class="pictures"><a class="picture" href="images/en-7-backup.png" title="Open in full size"><img src="images/en-7-backup.png" width="260" height="507" alt="The Back up now button with the message Backed up" loading="lazy"></a></div>
+<h3 id="keep-a-copy-away-from-the-nas">Keep a copy away from the NAS</h3>
+<p><strong>The backups are on the same NAS as the data.</strong> If the NAS breaks, is stolen or burns, both are gone. Your phones still have their entries, but do not rely on that alone.</p>
+<p>This is how to make a copy with <strong>Hyper Backup</strong>:</p>
+<ol>
+<li>Install <strong>Hyper Backup</strong> from the Package Center and create a new backup task for folders.</li>
+<li>Choose a destination outside the NAS, such as a USB drive or cloud storage.</li>
+<li>Choose only the folder <code>docker/eddy/backups</code>. Do not choose <code>eddy.db</code>, because a copy of a file that is in use can be damaged.</li>
+<li>Turn on <strong>client-side encryption</strong>. Keep the password and the key somewhere other than the NAS. Nobody can open the backup without them.</li>
+<li>Schedule it once a day, for example at 5 am.</li>
+</ol>
+<p>Without Hyper Backup, copy the newest file from <code>docker/eddy/backups</code> to a USB stick once a month. This copy is not encrypted, so lock it away.</p>
+<h2 id="10-restore">10. Restore</h2>
+<h3 id="before-you-start">Before you start</h3>
+<p><strong>When you need a restore:</strong> the database is missing or damaged, or you have a new NAS.</p>
+<p><strong>What a restore cannot do:</strong> bring back a deleted entry, undo a change or undo an import. After a restore, every phone sends everything it has to the NAS. This is how entries made after the backup come back, but deletions, changes and imports come back too. In the first hour, bring a deleted entry back with <a href="#correct-or-delete-an-entry">Recently deleted</a>. Later, enter it again. For an import, tap <a href="#import-and-export-a-spreadsheet">Delete these entries</a>.</p>
+<p><strong>Afterwards, you have to connect every phone again.</strong> This only takes a few minutes. You can keep logging the whole time, and all entries on the phones are kept. Just do not delete Eddy from any phone.</p>
+<h3 id="step-by-step">Step by step</h3>
+<ol>
+<li>In <strong>Container Manager &gt; Project</strong>, select <code>eddy</code> and stop it.</li>
+<li>In File Station, open <code>docker/eddy/backups</code> and find the newest file. Choose an older one only if the newest does not work.</li>
+<li><strong>Copy</strong> the file into <code>docker/eddy/restore</code>. Do not move it, or the backup is missing from its folder. There must be only one file ending in <code>.db</code> in <code>restore</code>.</li>
+<li>Start the project <code>eddy</code> again.</li>
+<li>Look into <code>docker/eddy/restore</code>. If the name of the file now ends in <strong><code>.restored</code></strong>, it worked. You can delete this file.
+<div class="pictures"><a class="picture" href="images/nas-restored.png" title="Open in full size"><img src="images/nas-restored.png" width="800" height="174" alt="The restore folder with a file ending in .restored" loading="lazy"></a></div></li>
+<li>Connect the phones again, as described in the next section.</li>
+</ol>
+<p>If the old database was still there, Eddy saved it to <code>backups</code> first, with <code>before-restore</code> in its name.</p>
+<h3 id="connect-the-phones-again">Connect the phones again</h3>
+<p>After a restore, no device has access. The backup could be older than a lockout, and a lost phone would otherwise get back in. The phones say &quot;This device no longer has access&quot;. This is normal here.</p>
+<p><strong>The first phone:</strong></p>
+<ol>
+<li>Open Eddy. Beside the notice &quot;This device no longer has access&quot;, tap <strong>Show</strong>.</li>
+<li>On the NAS, open <code>docker/eddy/setup-code.txt</code> and enter the code.</li>
+<li>Tap <strong>Connect</strong>.</li>
+</ol>
+<div class="pictures"><a class="picture" href="images/en-9-no-access.png" title="Open in full size"><img src="images/en-9-no-access.png" width="260" height="507" alt="Home screen with the notice This device no longer has access" loading="lazy"></a> <a class="picture" href="images/en-10-reconnect.png" title="Open in full size"><img src="images/en-10-reconnect.png" width="260" height="507" alt="Connecting again with the setup code" loading="lazy"></a></div>
+<p><strong>Every other phone:</strong></p>
+<ol>
+<li>Tap <strong>Show</strong> there too, then <strong>Connect</strong>, without a code. A number appears.</li>
+<li>On the first phone, tap <strong>Show</strong>, compare the numbers and tap <strong>Allow</strong>.</li>
+</ol>
+<p>Finally, wait on every phone until it says &quot;Everything is synced&quot;. The entries made after the backup are then back on the NAS too.</p>
+<p><strong>Locked-out devices</strong> normally stay locked out. If the old database was missing or damaged, a lockout that is newer than the backup can be lost. The device still cannot get in by itself, but it can ask for access like a new one. In that case, tap <strong>Refuse</strong>.</p>
+<h3 id="moving-to-a-new-nas">Moving to a new NAS</h3>
+<ol>
+<li>Follow chapters 3 to 5 on the new NAS, but do not connect any phones yet. Use the same Synology Account and the same name, so that the phones find it. Remove the name from the old NAS first.</li>
+<li>Stop the project <code>eddy</code> on the new NAS.</li>
+<li>Copy the newest backup into <code>docker/eddy/restore</code> on the new NAS.</li>
+<li>Start the project and continue with step 5 above.</li>
+</ol>
+<p>If you have to use a new name, first change the address on each phone under <strong>Config &gt; Server address</strong>, then connect it again. Later, install the app again from the new address: wait until it says &quot;Everything is synced&quot;, then delete the old one.</p>
+<h3 id="try-it-once">Try it once</h3>
+<p>Do a restore once while everything is still fine, ideally before you log real entries. Then you know how it works when it matters.</p>
+<h2 id="11-update">11. Update</h2>
+<p>Eddy never updates itself. You decide when. In <strong>Config &gt; Version</strong>, tap <strong>Check for updates</strong> now and then. Updates also fix security problems.</p>
+<ol>
+<li>Tap <strong>What is new?</strong> and read what changes.</li>
+<li>Tap <strong>Back up now</strong>. Eddy also makes its own backup during the update.</li>
+<li>In <strong>Container Manager &gt; Project</strong>, open <code>eddy</code> and stop it.</li>
+<li>Open the <strong>YAML Configurations</strong> tab and change <strong>only the version number</strong> at the end of this line:
+<div class="code"><pre><code>image: ghcr.io/abregado/eddy-app:1.0.0
+</code></pre></div>
+<div class="pictures"><a class="picture" href="images/nas-yaml.png" title="Open in full size"><img src="images/nas-yaml.png" width="800" height="425" alt="The YAML Configurations tab in Container Manager" loading="lazy"></a></div>
+<p>The number in the picture is only an example.</p></li>
+<li>Save, then build and start the project again. If you are not asked, choose <strong>Action &gt; Build</strong> at the top right.</li>
+<li>Open Eddy on every phone. &quot;New version available&quot; appears after a moment. Tap <strong>Load</strong>.</li>
+<li>Check the new number under <strong>Config &gt; Version</strong> and that your entries are there.</li>
+</ol>
+<div class="pictures"><a class="picture" href="images/en-6-update.png" title="Open in full size"><img src="images/en-6-update.png" width="260" height="507" alt="Notice about a new version with the Load button" loading="lazy"></a></div>
+<p>Your data is in <code>docker/eddy</code>, outside the container. Neither <strong>Build</strong> nor <strong>Clean</strong> deletes it. <strong>Never delete the folder <code>docker/eddy</code>.</strong></p>
+<h3 id="if-an-update-does-not-work">If an update does not work</h3>
+<p>Your data is still there: Eddy only changes a copy and checks it before it switches over.</p>
+<ol>
+<li>Open Eddy's address in a private browser window. The page tells you what is wrong.</li>
+<li>Stop the project, change the version number back to the old one and start it again.</li>
+<li>If Eddy now says that the data comes from a newer version, restore the newest backup with <code>before-update</code> in its name, as described in chapter 10.</li>
+</ol>
+<h2 id="12-when-something-goes-wrong">12. When something goes wrong</h2>
+<p>Your phones keep all entries while the NAS cannot be reached. You have time to look for the cause.</p>
+<h3 id="the-address-does-not-open">The address does not open</h3>
+<ol>
+<li>Is the phone in your home Wi-Fi, or is the VPN on?</li>
+<li>Is the project <code>eddy</code> running in Container Manager?</li>
+<li>Does the <a href="#test-the-name">name test</a> work for <code>eddyapp.your-name.synology.me</code> too? If not, this longer name is probably missing from the exceptions in the router.</li>
+<li>Does it only fail on an iPhone in your Wi-Fi? Open <strong>Settings &gt; Wi-Fi</strong>, tap the <strong>i</strong> beside your network and turn off <strong>Limit IP Address Tracking</strong> as a test. iCloud Private Relay can get in the way of addresses at home.</li>
+<li>Does the firewall of the NAS (<strong>Control Panel &gt; Security &gt; Firewall</strong>) allow port 443 from your home network?</li>
+</ol>
+<h3 id="the-nas-sign-in-page-appears">The NAS sign-in page appears</h3>
+<ol>
+<li><strong>Try a private tab first</strong>, and type the whole address including <code>https://</code>. Browsers remember an earlier visit.</li>
+<li>Compare the entry under <strong>Login Portal &gt; Advanced &gt; Reverse Proxy</strong> with the table in chapter 5. The source must be <strong>HTTPS</strong> with port <strong>443</strong>, and the hostname must have no <code>https://</code> and no slash.</li>
+<li>Under <strong>Login Portal &gt; DSM</strong>, the customized domain must not be <code>eddyapp.your-name.synology.me</code>.</li>
+</ol>
+<h3 id="certificate-warning">Certificate warning</h3>
+<ul>
+<li>Check under <strong>Control Panel &gt; Security &gt; Certificate</strong> that the certificate has not expired and covers <code>*.your-name.synology.me</code>.</li>
+<li>Under <strong>Settings</strong> on the same page, assign it to <code>eddyapp.your-name.synology.me</code>.</li>
+<li>If it has expired, request it again as in chapter 3.</li>
+</ul>
+<p>Do not ignore the warning. Eddy does not work offline with an invalid certificate.</p>
+<h3 id="eddy-shows-a-page-with-an-explanation">Eddy shows a page with an explanation</h3>
+<p>If the data is not in order, Eddy stops and explains why, instead of starting empty. An installed app only says &quot;Server out of reach&quot;. So open the address in a <strong>private browser window</strong>.</p>
+<div class="pictures"><a class="picture" href="images/en-8-problem.png" title="Open in full size"><img src="images/en-8-problem.png" width="260" height="427" alt="Page explaining that the database is missing" loading="lazy"></a></div>
+<div class="table"><table>
+<thead><tr><th>The page says</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>The database is missing</td><td>If you renamed or moved <code>eddy.db</code>, stop the project, put it back and start again. Otherwise <a href="#10-restore">restore</a> the newest backup.</td></tr>
+<tr><td>The database is damaged</td><td><a href="#10-restore">Restore</a> the newest backup.</td></tr>
+<tr><td>The data comes from a newer version</td><td>Set the newer version number again, or restore the <code>before-update</code> backup.</td></tr>
+<tr><td>The update did not work</td><td>Set the previous version number again.</td></tr>
+<tr><td>The file could not be restored</td><td>Put exactly one backup into <code>restore</code>, or empty the folder. Then restart the project.</td></tr>
+<tr><td>Another container is using the folder</td><td>Stop the old Eddy container, then restart the project.</td></tr>
+<tr><td>The server cannot write to the data folder</td><td>Check the permissions of <code>docker/eddy</code> and the free space on the NAS.</td></tr>
+</tbody>
+</table></div>
+<h3 id="the-setup-code-is-not-accepted">The setup code is not accepted</h3>
+<ul>
+<li>Open <code>setup-code.txt</code> again. After every restart, there is a new code.</li>
+<li>After 10 wrong attempts, wait 10 minutes.</li>
+<li>If the file is not there, a device is already connected. It can allow others without a code.</li>
+</ul>
+<h3 id="no-connected-phone-is-left">No connected phone is left</h3>
+<ol>
+<li>Create a <strong>folder</strong> named <code>new-setup-code</code> in <code>docker/eddy</code>.</li>
+<li>Restart the project <code>eddy</code>.</li>
+<li>A new <code>setup-code.txt</code> appears. On the phone, open <strong>Config</strong>, tap <strong>I have a setup code</strong> and enter it. This also works on a locked-out phone.</li>
+<li>Lock out the lost phones under <strong>Config &gt; Devices</strong>.</li>
+</ol>
+<h3 id="asking-for-help">Asking for help</h3>
+<p>In Container Manager, open the container <code>eddy</code> and look at its log. Remove the setup code before you send the log to anyone. Never send files ending in <code>.db</code>, because they contain all entries.</p>
+<h2 id="13-security">13. Security</h2>
+<ul>
+<li><strong>Do not open ports for Eddy</strong>, and do not set up port forwarding to the NAS for it. Use the VPN from outside.</li>
+<li><strong>Every device must be allowed.</strong> Only allow a device if you are holding it in your hands and the number matches. The name alone proves nothing.</li>
+<li><strong>If a phone is lost:</strong> on another phone, open <strong>Config</strong> and tap <strong>Lock out</strong> beside its name. The lost phone gets no new entries, but the ones already on it stay there. Delete it remotely with Apple's <strong>Find My</strong>, and remove its VPN access from the router.</li>
+<li><strong>Use a passcode on every phone.</strong> Eddy has no password of its own.</li>
+<li><strong>Protect the NAS.</strong> Anyone with an administrator login can read all entries. Use a strong password and two-factor authentication.</li>
+<li><strong>If the NAS is stolen</strong>, the entries can be read unless the volume is encrypted. DSM offers this when a volume is created.</li>
+<li><strong>Keep everything up to date:</strong> Eddy, DSM, the router and the phones.</li>
+<li><strong>PDF reports and spreadsheets</strong> contain health data. Think about where you send or save them.</li>
+</ul>
+</article>
+</main>
+</body>
+</html>

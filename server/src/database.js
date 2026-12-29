@@ -31,7 +31,12 @@ const quote = (file) => `'${file.replaceAll("'", "''")}'`;
 function connect(file, options) {
   const db = new DatabaseSync(file, { timeout: 5000, ...options });
   // One plain file and the most careful way of writing. Speed does not matter for two parents.
-  if (!options?.readOnly) db.exec('PRAGMA journal_mode = DELETE; PRAGMA synchronous = EXTRA;');
+  try {
+    if (!options?.readOnly) db.exec('PRAGMA journal_mode = DELETE; PRAGMA synchronous = EXTRA;');
+  } catch (error) {
+    db.close(); // this is where a damaged file is noticed. Windows cannot replace a file that is still open.
+    throw error;
+  }
   return db;
 }
 

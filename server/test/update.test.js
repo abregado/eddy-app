@@ -32,6 +32,12 @@ function rows(file) {
 const main = (dir) => path.join(dir, 'eddy.db');
 const backupsOf = (dir, kind) => listBackups(dir).filter((b) => b.kind === kind).map((b) => path.join(dir, 'backups', b.name));
 const open = (dir, more) => openDatabase({ dir, appVersion: version, ...more });
+// Linux lets go of a file that is replaced while it is open, but Windows refuses. This finds such files on Linux too.
+function assertNothingOpen(dir) {
+  if (!fs.existsSync('/proc/self/fd')) return;
+  const files = fs.readdirSync('/proc/self/fd').map((n) => { try { return fs.readlinkSync(`/proc/self/fd/${n}`); } catch { return ''; } });
+  assert.deepEqual(files.filter((file) => file.startsWith(dir)), []);
+}
 const code = (expected) => (error) => { assert.equal(error.code, expected, error.message); return true; };
 
 test('this version has a sample', () => {
@@ -101,8 +107,8 @@ test('a power cut at any step of an update loses nothing', () => {
   for (let cutAt = 1; ; cutAt++) {
     const dir = sample(version);
     const before = rows(main(dir));
-    const { signal, status, stderr } = spawnSync(process.execPath, [here('cut.js'), dir, cutAt], { encoding: 'utf8' });
-    if (signal !== 'SIGKILL') {
+    const { stdout, status, stderr } = spawnSync(process.execPath, [here('cut.js'), dir, cutAt], { encoding: 'utf8' });
+    if (stdout !== 'cut') {
       assert.equal(status, 0, stderr);
       break;
     }
@@ -167,6 +173,7 @@ test('damaged data is not opened, and a backup brings it back', () => {
   const good = rows(main(dir));
   fs.writeFileSync(main(dir), 'not a database at all, but long enough to be looked at'.repeat(100));
   assert.throws(() => open(dir), code('damaged'));
+  assertNothingOpen(dir);
   const [backup] = backupsOf(dir, 'manual');
   fs.copyFileSync(backup, path.join(dir, 'restore', 'any name.db'));
   open(dir).close();
@@ -210,6 +217,7 @@ test('no device from the backup has access when the current database is gone or 
     const { dir } = restoreAfter(() => {});
     harm(main(dir));
     open(dir).close();
+    assertNothingOpen(dir);
     assert.deepEqual(rows(main(dir)).devices, []);
     assert.equal(rows(main(dir)).entries.length, 40);
   }
@@ -236,6 +244,7 @@ test('a wrong file in the restore folder changes nothing', () => {
   const before = fs.readFileSync(main(dir));
   fs.writeFileSync(path.join(dir, 'restore', 'photo.db'), 'x'.repeat(5000));
   assert.throws(() => open(dir), code('restore'));
+  assertNothingOpen(dir);
   assert.ok(before.equals(fs.readFileSync(main(dir))));
 });
 
